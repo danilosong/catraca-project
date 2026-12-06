@@ -47,3 +47,11 @@ export function assertSafeTestDatabaseUrl(source: EnvLike = process.env): string
   }
   return url
 }
+
+/** Nomes de schema aceitos: minúsculas, dígitos e `_` (o Postgres converte identificadores sem aspas para minúsculas, o que quebraria o search_path). */
+export const SCHEMA_NAME_PATTERN = /^[a-z_][a-z0-9_]*$/
+
+export function assertValidSchemaName(schema: string): string {
+  if (!SCHEMA_NAME_PATTERN.test(schema)) throw new Error(`Nome de schema inválido: ${schema} (use minúsculas, dígitos e _)`)
+  return schema
+}

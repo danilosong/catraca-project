@@ -1,20 +1,13 @@
 // npm run worker — worker do gateway de pagamentos simulado (D3). Iniciado por `npm run up`, encerrado por `npm run down`.
 import 'dotenv/config'
 import pg from 'pg'
-import { beat, processDueJobs } from './worker-core.mjs'
+import { beat, processDueJobs, workerPoolConfig } from './worker-core.mjs'
 
 const POLL_MS = 100
 const HEARTBEAT_MS = 1000
 
 const port = process.env.DB_PORT || 5432
-const url = new URL(process.env.DATABASE_URL || `postgresql://catraca:catraca@localhost:${port}/catraca`)
-const schema = url.searchParams.get('schema')
-url.searchParams.delete('schema')
-const pool = new pg.Pool({
-  connectionString: url.toString(),
-  max: 3,
-  ...(schema && /^[A-Za-z0-9_]+$/.test(schema) ? { options: `-c search_path=${schema}` } : {}),
-})
+const pool = new pg.Pool(workerPoolConfig(process.env.DATABASE_URL || `postgresql://catraca:catraca@localhost:${port}/catraca`))
 pool.on('error', (e) => console.error('[worker] erro no pool:', e.message))
 
 let stopping = false

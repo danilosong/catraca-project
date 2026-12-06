@@ -2,6 +2,18 @@
 // Sem dependências do app: recebe um pg.Pool e é importado por scripts/worker.mjs e pelos testes.
 
 export const HEARTBEAT_NAME = 'gateway'
+/** Nomes de schema aceitos (mesma regra de src/server/default-db-url.ts). */
+export const SCHEMA_NAME_PATTERN = /^[a-z_][a-z0-9_]*$/
+
+/** Configuração do pg.Pool do worker a partir da DATABASE_URL; lança erro para `?schema=` inválido. */
+export function workerPoolConfig(databaseUrl) {
+  const url = new URL(databaseUrl)
+  const schema = url.searchParams.get('schema')
+  url.searchParams.delete('schema')
+  if (schema && !SCHEMA_NAME_PATTERN.test(schema)) throw new Error(`Nome de schema inválido: ${schema} (use minúsculas, dígitos e _)`)
+  return { connectionString: url.toString(), max: 3, ...(schema ? { options: `-c search_path=${schema}` } : {}) }
+}
+
 const NEW_STATUS = { APPROVE: 'CONFIRMED', DECLINE: 'DECLINED' }
 
 /**
