@@ -2,7 +2,7 @@
 
 Plataforma local para venda de ingressos de pequenos eventos. Visitantes encontram eventos, participantes compram ingressos, organizadores gerenciam vendas e entrada, e parceiros vendem pela API. Os dois canais compartilham a mesma lotação e o mesmo ciclo de vida dos ingressos. O requisito completo está em [`docs/PRD_Catraca.md`](docs/PRD_Catraca.md).
 
-Estado atual: **F01 (ambiente e acesso)** e **F02 (eventos e vitrine)** — ambiente local, seed, cadastro/login/logout, papéis e gates; organizadores criam, editam e publicam eventos em `/gestao`, e a vitrine pública (`/`, `/eventos/[id]`) lista os eventos publicados. As demais features estão em `docs/tracking.md`.
+Estado atual: **F01 (ambiente e acesso)**, **F02 (eventos e vitrine)** e **F03 (ingressos, vagas e pagamento)** — ambiente local, seed, cadastro/login/logout, papéis e gates; organizadores criam, editam e publicam eventos em `/gestao`, a vitrine pública (`/`, `/eventos/[id]`) lista os eventos publicados e participantes compram ingressos (pagamento simulado assíncrono) e os acompanham em `/meus-ingressos`. As demais features estão em `docs/tracking.md`.
 
 ## Pré-requisitos
 
@@ -16,8 +16,8 @@ Nada mais precisa ser instalado: o banco roda em container e não é necessário
 ## Comandos
 
 ```bash
-npm run up      # sobe banco, migrações, seed, build e web (idempotente)
-npm run down    # derruba web e containers e confere que as portas ficaram livres
+npm run up      # sobe banco, migrações, seed, worker do gateway, build e web (idempotente)
+npm run down    # derruba web, worker e containers e confere que as portas ficaram livres
 npm run gates   # lint, typecheck, vitest (unit + integração) e Playwright (E2E)
 ```
 
@@ -29,11 +29,11 @@ Os gates não derrubam um ambiente que já estava ativo por `npm run up`; o E2E 
 | O quê | Valor |
 |---|---|
 | Web | http://localhost:3000 |
-| API | http://localhost:3000/api (saúde: http://localhost:3000/api/health → `{"status":"ok","db":"ok"}`) |
+| API | http://localhost:3000/api (saúde: http://localhost:3000/api/health → `{"status":"ok","db":"ok","worker":"ok",...}`; `worker` é `down` se o heartbeat do gateway tem mais de 5 s) |
 | PostgreSQL | `localhost:5432` (usuário, senha e banco `catraca`) |
 | E2E (somente gates) | http://localhost:3100 (`E2E_PORT`) |
 
-Variáveis opcionais (padrões em `.env.example`): `WEB_PORT` (3000), `DB_PORT` (5432), `DATABASE_URL`, `APP_URL`, `SESSION_SECRET`, `PARTNER_API_KEY`, `APP_TIMEZONE` (fuso das datas de eventos, padrão `America/Sao_Paulo`). Exemplo: `WEB_PORT=3001 npm run up`. Se uma porta estiver ocupada, `up` falha com mensagem clara.
+Variáveis opcionais (padrões em `.env.example`): `WEB_PORT` (3000), `DB_PORT` (5432), `DATABASE_URL`, `APP_URL`, `SESSION_SECRET`, `PARTNER_API_KEY`, `APP_TIMEZONE` (fuso das datas de eventos, padrão `America/Sao_Paulo`), `GATEWAY_DELAY_SCALE` (multiplicador dos prazos do gateway simulado, padrão 1; só para testes). Exemplo: `WEB_PORT=3001 npm run up`. Se uma porta estiver ocupada, `up` falha com mensagem clara.
 
 **Worktrees/ambientes paralelos:** cada um deve usar valores próprios de `COMPOSE_PROJECT_NAME` (padrão `catraca`; define containers e volume do Docker), `DB_PORT`, `WEB_PORT` e `E2E_PORT` (padrão 3100, usada só nos gates). Exemplo: `COMPOSE_PROJECT_NAME=catraca-f04 DB_PORT=5433 WEB_PORT=3001 E2E_PORT=3101 npm run gates`. Use as mesmas variáveis em `up` e `down`. Os gates falham com mensagem clara se a porta E2E estiver ocupada.
 
@@ -76,11 +76,23 @@ _A preencher na feature F05 (com os links dos PRs mergeados e a prova de sobrepo
 
 ## Controle de concorrência
 
-_A preencher na feature F03._
+**Mecanismo:** lock de linha no evento (`SELECT ... FROM "Event" WHERE id = $1 FOR UPDATE`) dentro de uma transação, mais **ocupação derivada** por contagem (`COUNT(*)` de ingressos `PENDING` e `CONFIRMED` do evento). `purchaseTicket` trava o evento, confere se está à venda, conta a ocupação e só então insere o ingresso e o job de pagamento; a lotação é lida já com o lock, então nunca se vende além dela (R07). A mesma trava (`withEventLock`, `src/server/tickets/lock.ts`) protege toda escrita que mexe em vagas: edição de lotação (verificação e gravação na mesma transação), transição de recusa no worker e, nas próximas features, cancelamento e check-in.
+
+**Por quê:** como a ocupação é sempre calculada a partir dos ingressos, não existe contador separado que possa divergir (recusa, estorno e cancelamento só mudam o status). O lock é por evento, então eventos diferentes não se bloqueiam, e a contenção de um mesmo evento pequeno é desprezível (30 compras simultâneas terminam em milissegundos).
+
+**Alternativas descartadas:** contador atômico `UPDATE ... WHERE occupied < capacity` (mais rápido, mas exige manter o contador em sincronia em cada transição); isolamento `SERIALIZABLE` com retry (mais complexo e gera falhas que o chamador precisa tratar); restrição de unicidade por vaga numerada (exigiria modelar assentos).
+
+**Prova:** `tests/integration/tickets.test.ts` dispara 30 `purchaseTicket` em paralelo para um evento de lotação 5, em duas rodadas, e exige exatamente 5 sucessos, 25 `SoldOutError` e ocupação 5; outro teste corre edição de lotação contra compra e exige que exatamente uma das duas vença. O pool do banco comporta 20 conexões (`max` em `src/server/db-url.ts`) e as transações têm `maxWait` e `timeout` de 10 s. As consultas SQL cruas respeitam o schema de teste via `search_path` da conexão (sem isso o lock cairia no schema errado e o teste de concorrência acusaria overbooking).
 
 ## Gateway de pagamento assíncrono
 
-_A preencher na feature F03._
+A compra retorna sem esperar o gateway: o ingresso nasce `PENDING` (ocupando vaga) e um registro `PaymentJob` guarda o resultado e o prazo decididos no momento da compra pela tabela da seção 5 do PRD (final do cartão → aprova/recusa e faixa de 2–5 s ou 30–40 s; qualquer outro final recusa em 2–5 s). O número completo do cartão nunca é gravado, apenas os 4 últimos dígitos.
+
+**Fila em tabela + worker** (`scripts/worker.mjs`, `npm run worker`; iniciado por `npm run up`, encerrado por `npm run down`, com PID em `.run/worker.pid`): a cada 100 ms pega um job vencido com `SELECT ... FOR UPDATE SKIP LOCKED` numa transação, trava o evento, aplica a transição **condicional** (`UPDATE "Ticket" SET status = ... WHERE id = $1 AND status = 'PENDING'`) e marca o job como processado. Consequências: (1) uma resposta tardia para um ingresso que já não está pendente (cancelado, estornado) vira no-op, sem mexer em status, vagas nem receita; (2) como os jobs ficam no banco, sobrevivem a reinício do processo e cada ingresso recebe no máximo uma transição, mesmo com mais de um worker (`SKIP LOCKED`); (3) o worker reporta um heartbeat por segundo em `WorkerHeartbeat`, exibido em `/api/health` (`worker: "ok"|"down"`), e `npm run up` só termina quando ele está saudável. `npm run gates` sobe um worker próprio para os E2E.
+
+**Escala de tempo:** `GATEWAY_DELAY_SCALE` multiplica os prazos sorteados (padrão 1; os testes de integração usam 0 para jobs já vencidos). Um E2E usa os atrasos padrão e exige o final 0001 confirmado em até 5 s.
+
+**Alternativas descartadas:** `setTimeout` em memória (perde jobs no reinício); BullMQ/Redis (mais um container sem ganho no MVP). O polling de 100 ms cabe na janela: o sorteio da faixa rápida usa 2–4 s (dentro dos 2–5 s do PRD), de modo que atraso + poll + transação ficam abaixo de 5 s.
 
 ## Isolamento do avaliador
 

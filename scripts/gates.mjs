@@ -1,12 +1,28 @@
 // npm run gates — lint → typecheck → banco → migrate/seed → vitest → build → playwright.
 // Para no primeiro erro (código ≠ 0). Não derruba ambiente que já estava ativo (npm run up).
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
-import { E2E_PORT, ROOT, WEB_PORT, childEnv, portOpen, readPid, pidAlive, run } from './lib.mjs'
+import { E2E_PORT, ROOT, WEB_PORT, WORKER_SCRIPT, childEnv, portOpen, readPid, pidAlive, run, sleep } from './lib.mjs'
 
 const GATES_DIST = '.next-gates'
 const results = []
 let dbStartedByGates = false
+let gatesWorker = null
+
+/** Worker do gateway próprio dos gates (os E2E de status confirmado dependem dele); encerrado no fim. */
+function startWorker() {
+  gatesWorker = spawn(process.execPath, [WORKER_SCRIPT], { cwd: ROOT, env: childEnv(), stdio: ['ignore', 'inherit', 'inherit'] })
+  gatesWorker.on('error', (e) => console.error('[erro] worker dos gates:', e.message))
+}
+
+async function stopWorker() {
+  const w = gatesWorker
+  gatesWorker = null
+  if (!w || w.exitCode !== null || w.signalCode !== null) return
+  w.kill('SIGTERM')
+  for (let i = 0; i < 20 && w.exitCode === null && w.signalCode === null; i++) await sleep(200)
+  if (w.exitCode === null && w.signalCode === null) w.kill('SIGKILL')
+}
 
 function composeDbRunning() {
   const r = spawnSync('docker', ['compose', 'ps', '--status', 'running', '--services'], { cwd: ROOT, encoding: 'utf8' })
@@ -75,11 +91,13 @@ async function main() {
         console.error(`[erro] A porta E2E ${E2E_PORT} já está em uso. Libere-a ou defina outra, ex.: E2E_PORT=3101 npm run gates`)
         return 1
       }
+      startWorker()
       return run('npx', ['playwright', 'test'], { env })
     })
   } catch (e) {
     exitCode = e.exitCode ?? 1
   }
+  await stopWorker()
   summary()
   await teardown(appWasUp)
   console.log(exitCode === 0 ? '\nGATES: OK' : '\nGATES: FALHOU')

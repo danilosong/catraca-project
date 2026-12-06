@@ -1,7 +1,7 @@
 // npm run down — derruba web e containers do projeto e libera as portas. Idempotente.
 import { existsSync, unlinkSync } from 'node:fs'
 import {
-  DB_PORT, PID_FILE, WEB_PORT,
+  DB_PORT, PID_FILE, WEB_PORT, WORKER_PID_FILE,
   isProjectProcess, pidAlive, pidsListeningOn, portOpen, readPid, run, sleep,
 } from './lib.mjs'
 
@@ -31,6 +31,17 @@ async function main() {
     }
   }
   if (existsSync(PID_FILE)) unlinkSync(PID_FILE)
+
+  // Worker do gateway: só encerra o PID registrado se for processo do projeto (PID reutilizado não é tocado).
+  const wpid = readPid(WORKER_PID_FILE)
+  if (wpid) {
+    if (pidAlive(wpid) && !isProjectProcess(wpid)) {
+      console.warn(`[aviso] PID ${wpid} de .run/worker.pid não pertence ao projeto (PID reutilizado?); não será encerrado.`)
+    } else {
+      await terminate(wpid)
+    }
+  }
+  if (existsSync(WORKER_PID_FILE)) unlinkSync(WORKER_PID_FILE)
 
   // Fallback: qualquer processo do projeto ainda escutando na porta web.
   for (const p of pidsListeningOn(WEB_PORT)) {
