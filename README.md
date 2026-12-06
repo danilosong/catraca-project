@@ -2,7 +2,7 @@
 
 Plataforma local para venda de ingressos de pequenos eventos. Visitantes encontram eventos, participantes compram ingressos, organizadores gerenciam vendas e entrada, e parceiros vendem pela API. Os dois canais compartilham a mesma lotação e o mesmo ciclo de vida dos ingressos. O requisito completo está em [`docs/PRD_Catraca.md`](docs/PRD_Catraca.md).
 
-Estado atual: **F01 (ambiente e acesso)** — ambiente local, seed, cadastro/login/logout, papéis e gates. As demais features estão em `docs/tracking.md`.
+Estado atual: **F01 (ambiente e acesso)** e **F02 (eventos e vitrine)** — ambiente local, seed, cadastro/login/logout, papéis e gates; organizadores criam, editam e publicam eventos em `/gestao`, e a vitrine pública (`/`, `/eventos/[id]`) lista os eventos publicados. As demais features estão em `docs/tracking.md`.
 
 ## Pré-requisitos
 
@@ -33,7 +33,7 @@ Os gates não derrubam um ambiente que já estava ativo por `npm run up`; o E2E 
 | PostgreSQL | `localhost:5432` (usuário, senha e banco `catraca`) |
 | E2E (somente gates) | http://localhost:3100 |
 
-Variáveis opcionais (padrões em `.env.example`): `WEB_PORT` (3000), `DB_PORT` (5432), `DATABASE_URL`, `APP_URL`, `SESSION_SECRET`, `PARTNER_API_KEY`. Exemplo: `WEB_PORT=3001 npm run up`. Se uma porta estiver ocupada, `up` falha com mensagem clara.
+Variáveis opcionais (padrões em `.env.example`): `WEB_PORT` (3000), `DB_PORT` (5432), `DATABASE_URL`, `APP_URL`, `SESSION_SECRET`, `PARTNER_API_KEY`, `APP_TIMEZONE` (fuso das datas de eventos, padrão `America/Sao_Paulo`). Exemplo: `WEB_PORT=3001 npm run up`. Se uma porta estiver ocupada, `up` falha com mensagem clara.
 
 ## Credenciais de seed
 

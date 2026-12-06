@@ -5,7 +5,7 @@ Status por feature e caminho do relatório de avaliação independente mais rece
 | ID | Nome | Wave | Change OpenSpec | Status | Relatório mais recente |
 |---|---|---|---|---|---|
 | F01 | Ambiente e acesso | 1 | `openspec/changes/archive/2026-12-06-f01-ambiente-e-acesso` | concluída | `docs/reports/F01-20261206-1548-claude-code.md` |
-| F02 | Eventos e vitrine | 2 | `openspec/changes/f02-eventos-e-vitrine` | pendente | — |
+| F02 | Eventos e vitrine | 2 | `openspec/changes/f02-eventos-e-vitrine` | em implementação | — |
 | F03 | Ingressos, vagas e pagamento | 3 | `openspec/changes/f03-ingressos-vagas-e-pagamento` | pendente | — |
 | F04 | Cancelamento | 4 (paralela com F05) | `openspec/changes/f04-cancelamento` | pendente | — |
 | F05 | API de parceiros | 4 (paralela com F04) | `openspec/changes/f05-api-de-parceiros` | pendente | — |

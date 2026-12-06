@@ -47,4 +47,4 @@ Regras de trabalho para qualquer agente (Codex, Claude Code, Gemini CLI, Cursor)
 
 ## Estrutura do código
 
-`app/` (páginas e rotas), `src/server/` (env, db, auth), `prisma/` (schema, migrações, seed), `scripts/` (up, down, gates), `tests/unit`, `tests/integration`, `tests/e2e`.
+`app/` (páginas e rotas: vitrine `/`, `/eventos/[id]`, gestão `/gestao/**`), `src/server/` (env, db, auth, events), `src/components/` (inclui `gestao/`), `prisma/` (schema, migrações, seed), `scripts/` (up, down, gates), `tests/unit`, `tests/integration`, `tests/e2e`.

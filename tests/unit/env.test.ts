@@ -10,6 +10,7 @@ describe('loadEnv', () => {
     expect(env.WEB_PORT).toBe(3000)
     expect(env.DB_PORT).toBe(5432)
     expect(env.APP_URL).toBe('http://localhost:3000')
+    expect(env.APP_TIMEZONE).toBe('America/Sao_Paulo')
   })
 
   it('respeita valores informados e deriva APP_URL de WEB_PORT', () => {
@@ -22,5 +23,6 @@ describe('loadEnv', () => {
   it('trata string vazia como ausente e rejeita porta inválida', () => {
     expect(loadEnv({ SESSION_SECRET: '' }).SESSION_SECRET).toBeTruthy()
     expect(() => loadEnv({ WEB_PORT: 'abc' })).toThrow()
+    expect(() => loadEnv({ APP_TIMEZONE: 'Marte/Olympus' })).toThrow()
   })
 })

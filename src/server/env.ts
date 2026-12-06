@@ -7,6 +7,18 @@ const schema = z.object({
   WEB_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DB_PORT: z.coerce.number().int().min(1).max(65535).default(5432),
   APP_URL: z.string().min(1).optional(),
+  APP_TIMEZONE: z
+    .string()
+    .min(1)
+    .default('America/Sao_Paulo')
+    .refine((tz) => {
+      try {
+        new Intl.DateTimeFormat('pt-BR', { timeZone: tz })
+        return true
+      } catch {
+        return false
+      }
+    }, 'APP_TIMEZONE deve ser um fuso IANA válido'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 })
 
