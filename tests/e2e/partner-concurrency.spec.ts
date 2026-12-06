@@ -46,13 +46,14 @@ test('AC-05.3: duas rodadas de 30 compras simultâneas pela API', async ({ brows
       .toBe(true)
     expect(Date.now() - inicio).toBeLessThanOrEqual(10_500)
     expect(await apiVagas(request, id)).toBe(0)
-    // AC-07.4: o painel da gestão mostra 5 confirmados e 0 vagas em até 10 s depois da rodada.
+    // AC-07.4: o painel da gestão mostra 5 confirmados e 0 vagas em até 10 s depois da rodada (prazo contado de `inicio`).
     await expect
       .poll(async () => {
         const p = await lerPainel(org.page, id)
         return { confirmados: p.confirmados, pendentes: p.pendentes, vagas: p.vagas }
-      }, { timeout: 10_000, intervals: [500] })
+      }, { timeout: Math.max(1_000, 10_000 - (Date.now() - inicio)), intervals: [500] })
       .toEqual({ confirmados: '5', pendentes: '0', vagas: '0' })
+    expect(Date.now() - inicio).toBeLessThanOrEqual(11_000)
   }
   await org.context.close()
 })
