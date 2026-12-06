@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { CheckInPanel } from '@/components/gestao/CheckInPanel'
+import { Dashboard } from '@/components/gestao/Dashboard'
 import { EventActions } from '@/components/gestao/EventActions'
 import { EventSummary } from '@/components/gestao/EventSummary'
 import { requireRole } from '@/server/auth/guards'
@@ -29,7 +30,7 @@ export default async function EventHubPage({
       <EventSummary event={event} />
       <EventActions event={event} />
       <CheckInPanel event={event} />
-      {/* F07: acrescente aqui a seção do painel. */}
+      <Dashboard event={event} />
     </main>
   )
 }
