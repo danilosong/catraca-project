@@ -8,8 +8,8 @@
 
 ## 2. Gateway simulado
 
-- [ ] 2.1 Implementar a regra do simulador (final do cartão → resultado e faixa de prazo) e `GATEWAY_DELAY_SCALE`; verificar com testes unitários de todos os finais e faixas
-- [ ] 2.2 Implementar `scripts/worker.mjs` (D3) com transição condicional; verificar com testes de integração: aprovação, recusa liberando vaga, resposta tardia sem efeito e job processado uma única vez após reinício
+- [x] 2.1 Implementar a regra do simulador (final do cartão → resultado e faixa de prazo) e `GATEWAY_DELAY_SCALE`; verificar com testes unitários de todos os finais e faixas
+- [x] 2.2 Implementar `scripts/worker.mjs` (D3) com transição condicional; verificar com testes de integração: aprovação, recusa liberando vaga, resposta tardia sem efeito e job processado uma única vez após reinício
 - [ ] 2.3 Integrar o worker a `up`, `down` e `/api/health` (heartbeat); verificar que `down` encerra o worker e que o health reporta o estado
 
 ## 3. Interface
