@@ -112,8 +112,12 @@ async function painel(page, eventId) {
 }
 async function checkIn(page, codigo) {
   await page.getByLabel('Código do ingresso').fill(codigo)
+  const resposta = page.waitForResponse((r) => r.request().method() === 'POST')
   await page.getByRole('button', { name: 'Validar entrada' }).click()
-  await page.getByTestId('checkin-message').waitFor()
+  await resposta
+  // O resultado é o desta tentativa: o código normalizado exibido é o enviado (o anterior some enquanto a ação roda).
+  const normalizado = codigo.replace(/\s+/g, '').toUpperCase()
+  await page.getByTestId('checkin-code').filter({ hasText: normalizado }).waitFor()
   return (await page.getByTestId('checkin-message').innerText()).trim()
 }
 async function meusIngressos(page) {
