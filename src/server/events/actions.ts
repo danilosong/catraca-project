@@ -54,6 +54,6 @@ export async function cancelEventAction(eventId: string): Promise<void> {
   const r = await cancelEvent(user, eventId)
   revalidateEvent(eventId)
   revalidatePath('/meus-ingressos')
-  if (!r.ok) redirect(`/gestao/eventos/${eventId}?erro=cancelar`)
+  if (!r.ok) redirect(`/gestao/eventos/${eventId}?erro=${r.reason === 'already_cancelled' ? 'ja-cancelado' : 'cancelar'}`)
   redirect(`/gestao/eventos/${eventId}`)
 }
