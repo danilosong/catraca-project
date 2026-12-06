@@ -15,7 +15,7 @@ Wave 4, em paralelo com a F04, a partir do mesmo commit base pós-F03. Consome o
 ## Decisions
 
 ### D1. Route Handlers finos + wrapper `withPartnerAuth`
-Cada rota em `app/api/partner/**/route.ts` é envolvida por `withPartnerAuth(handler)`. O wrapper lê `X-Api-Key`, calcula o SHA-256, busca `PartnerApiKey` ativa com comparação em tempo constante e, se falhar, retorna `401 {"error":"unauthorized"}` antes de qualquer leitura do corpo. `runtime = 'nodejs'` e `dynamic = 'force-dynamic'` (sem cache).
+Cada rota em `app/api/partner/**/route.ts` é envolvida por `withPartnerAuth(handler)`. O wrapper lê `X-Api-Key`, calcula o SHA-256, busca `PartnerApiKey` ativa por igualdade no hash (índice único; a busca pelo hash já não vaza a chave por tempo, sem comparação adicional) e, se falhar, retorna `401 {"error":"unauthorized"}` antes de qualquer leitura do corpo. `runtime = 'nodejs'` e `dynamic = 'force-dynamic'` (sem cache).
 
 ### D2. Validação e ordem de erros
 O corpo é lido com `request.text()` e passa por `JSON.parse` dentro de try → schema zod (`buyerEmail` e-mail válido, `cardNumber` `/^\d{16}$/`) → em qualquer falha, `422 invalid_request`. Depois, `purchaseTicket({ channel: PARTNER_API, userId: null, … })`, que já lança `EventNotAvailableError` → `404` e `SoldOutError` → `409` nessa ordem (F03 D5). O mapeamento fica numa tabela única `partnerErrorMap`.
