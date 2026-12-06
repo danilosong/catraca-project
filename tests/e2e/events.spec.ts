@@ -101,7 +101,8 @@ test('publicar faz o evento aparecer na vitrine e no detalhe público', async ({
   await expect(page).toHaveURL(new RegExp(`/eventos/${id}$`))
   await expect(page.getByRole('heading', { name: nome })).toBeVisible()
   await expect(page.getByText('Casa de Shows')).toBeVisible()
-  await expect(page.getByText('Compra disponível em breve')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Compra' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Comprar ingresso' })).toBeVisible()
 })
 
 test('evento inexistente responde 404 na vitrine', async ({ page }) => {

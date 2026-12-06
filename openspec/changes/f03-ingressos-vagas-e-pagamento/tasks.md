@@ -14,14 +14,14 @@
 
 ## 3. Interface
 
-- [ ] 3.1 Implementar a área de compra em `/eventos/[id]` com "Ingressos esgotados" na ação e na resposta (D6); verificar por E2E com evento de lotação 1
-- [ ] 3.2 Implementar `/meus-ingressos` com evento, status em português e código; verificar por E2E que o final 0001 aparece pendente e, recarregando, confirmado em até 5 s com atrasos padrão
-- [ ] 3.3 Verificar por E2E o isolamento entre dois participantes (CX-02) e a compra após publicação usando o preço vigente (CX-03)
+- [x] 3.1 Implementar a área de compra em `/eventos/[id]` com "Ingressos esgotados" na ação e na resposta (D6); verificar por E2E com evento de lotação 1
+- [x] 3.2 Implementar `/meus-ingressos` com evento, status em português e código; verificar por E2E que o final 0001 aparece pendente e, recarregando, confirmado em até 5 s com atrasos padrão
+- [x] 3.3 Verificar por E2E o isolamento entre dois participantes (CX-02) e a compra após publicação usando o preço vigente (CX-03)
 
 ## 4. Regra de lotação na edição
 
-- [ ] 4.1 Implementar `assertCapacityChange` usando `withEventLock`; verificar por E2E que reduzir abaixo da ocupação é rejeitado e aumentar é aceito (AC-03.5, CX-15)
-- [ ] 4.2 Verificar que o preço do ingresso não muda após a edição do preço do evento
+- [x] 4.1 Implementar `assertCapacityChange` usando `withEventLock`; verificar por E2E que reduzir abaixo da ocupação é rejeitado e aumentar é aceito (AC-03.5, CX-15)
+- [x] 4.2 Verificar que o preço do ingresso não muda após a edição do preço do evento
 
 ## 5. Contrato e handoff
 
