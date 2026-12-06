@@ -28,7 +28,7 @@ export default async function MeusIngressosPage() {
         <ul aria-label="Ingressos">
           {tickets.map((t) => (
             <li key={t.id} data-testid="ticket">
-              <strong><Link href={`/eventos/${t.event.id}`}>{t.event.name}</Link></strong> — {formatEventDateTime(t.event.startsAt)} — status:{' '}
+              <strong>{t.event.status === 'PUBLISHED' && t.event.startsAt > new Date() ? <Link href={`/eventos/${t.event.id}`}>{t.event.name}</Link> : <span data-testid="ticket-event-name">{t.event.name}</span>}</strong> — {formatEventDateTime(t.event.startsAt)} — status:{' '}
               <span data-testid="ticket-status">{STATUS_LABEL[t.status]}</span> — código: <code data-testid="ticket-code">{t.code}</code> — valor: <span data-testid="ticket-price">{formatCents(t.priceCents)}</span>
             </li>
           ))}

@@ -68,3 +68,14 @@ Toda leitura e toda ação na gestão de um evento SHALL ser permitida apenas ao
 #### Scenario: Participante ou visitante pela URL direta
 - **WHEN** o participante de seed ou um visitante abre a URL de gestão de um evento de A
 - **THEN** o participante recebe acesso negado e o visitante é redirecionado ao login, sem dados do evento
+
+### Requirement: Lotação respeita a ocupação
+A edição de um evento SHALL rejeitar lotação menor que a ocupação atual (pendentes mais confirmados) e SHALL aceitar qualquer aumento válido. A verificação MUST ser consistente com compras simultâneas.
+
+#### Scenario: Redução abaixo da ocupação
+- **WHEN** o proprietário tenta reduzir para 1 a lotação de um evento com 2 vagas ocupadas
+- **THEN** a edição é rejeitada com mensagem informando a ocupação atual
+
+#### Scenario: Aumento de lotação
+- **WHEN** o proprietário aumenta a lotação de 2 para 3 num evento com 2 vagas ocupadas
+- **THEN** a edição é aceita e a disponibilidade passa a 1

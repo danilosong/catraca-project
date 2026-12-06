@@ -6,8 +6,8 @@ Status por feature e caminho do relatório de avaliação independente mais rece
 |---|---|---|---|---|---|
 | F01 | Ambiente e acesso | 1 | `openspec/changes/archive/2026-12-06-f01-ambiente-e-acesso` | concluída | `docs/reports/F01-20261206-1548-claude-code.md` |
 | F02 | Eventos e vitrine | 2 | `openspec/changes/archive/2026-12-06-f02-eventos-e-vitrine` | concluída | `docs/reports/F02-20261206-1624-claude-code.md` |
-| F03 | Ingressos, vagas e pagamento | 3 | `openspec/changes/f03-ingressos-vagas-e-pagamento` | concluída | `docs/reports/F03-20261206-1837-claude-code.md` |
-| F04 | Cancelamento | 4 (paralela com F05) | `openspec/changes/f04-cancelamento` | pendente | — |
-| F05 | API de parceiros | 4 (paralela com F04) | `openspec/changes/f05-api-de-parceiros` | pendente | — |
+| F03 | Ingressos, vagas e pagamento | 3 | `openspec/changes/archive/2026-12-06-f03-ingressos-vagas-e-pagamento` | concluída | `docs/reports/F03-20261206-1837-claude-code.md` |
+| F04 | Cancelamento | 4 (paralela com F05) | `openspec/changes/f04-cancelamento` | concluída | `docs/reports/F04-20261206-1908-claude-code.md` |
+| F05 | API de parceiros | 4 (paralela com F04) | `openspec/changes/f05-api-de-parceiros` | concluída | `docs/reports/F05-20261206-1904-claude-code.md` |
 | F06 | Check-in | 5 | `openspec/changes/f06-check-in` | pendente | — |
 | F07 | Painel | 6 | `openspec/changes/f07-painel` | pendente | — |

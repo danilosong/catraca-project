@@ -23,6 +23,8 @@ export default async function EventHubPage({
       <h1>{event.name}</h1>
       {erro === 'publicar' ? <p role="alert">Não foi possível publicar o evento. Só é possível publicar um rascunho.</p> : null}
       {erro === 'publicar-passado' ? <p role="alert">Não é possível publicar um evento cujo início já passou.</p> : null}
+      {erro === 'ja-cancelado' ? <p role="alert">Este evento já foi cancelado.</p> : null}
+      {erro === 'cancelar' ? <p role="alert">Não foi possível cancelar o evento. Só é possível cancelar um evento publicado.</p> : null}
       <EventSummary event={event} />
       <EventActions event={event} />
       {/* F03–F07: acrescente aqui uma seção por feature (ingressos, check-in, painel). */}
