@@ -9,6 +9,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { maisRecente, precisaAprovacao, relatorioAprovado } from './artifacts-lib.mjs'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -73,7 +74,7 @@ for (const n of relatorios) {
   const p = `docs/reports/${n}`
   const t = read(p)
   for (const campo of ['Data', 'Commit', 'Ferramenta', 'Modelo']) check(new RegExp(`^- ${campo}[^:]*:`, 'm').test(t), `Relatório ${n}: campo ${campo}`, `Relatório ${n}: falta o campo ${campo}`)
-  check(/^## Veredito geral: APROVADO/m.test(t) && !/REPROVADO/.test(t.replace(/^## Veredito geral.*$/m, '')) , `Relatório ${n}: aprovado em todos os itens`, `Relatório ${n}: sem "Veredito geral: APROVADO" ou com item REPROVADO`)
+  if (precisaAprovacao(relatorios, n)) check(relatorioAprovado(t), `Relatório ${n}: mais recente da feature, aprovado em todos os itens`, `Relatório ${n}: mais recente da feature sem "Veredito geral: APROVADO" ou com item REPROVADO`)
   const log = git('log', '--follow', '--format=%h', '--', p)
   const commits = log.stdout.split('\n').filter(Boolean)
   check(log.status === 0 && commits.length === 1, `Relatório ${n}: intacto (1 commit no histórico)`, `Relatório ${n}: histórico com ${commits.length} commits (esperado só o de criação)${log.status === 0 ? '' : ` [${log.stderr.trim()}]`}`)
@@ -88,9 +89,9 @@ for (const [id, , , change, status, rel] of linhasTracking) {
   check(exists(sem(change)), `Tracking ${id}: change ${sem(change)} existe`, `Tracking ${id}: change ${sem(change)} não existe`)
   const caminho = sem(rel)
   const temRelatorio = caminho !== '—' && caminho !== ''
-  const maisRecente = relatorios.filter((n) => n.startsWith(`${id}-`)).sort().pop()
+  const maisRecenteDaFeature = maisRecente(relatorios, id)
   if (status === 'concluída') {
-    check(temRelatorio && exists(caminho) && caminho === `docs/reports/${maisRecente}`, `Tracking ${id}: concluída com o relatório mais recente existente`, `Tracking ${id}: concluída sem relatório existente ou que não é o mais recente (${caminho}; mais recente: ${maisRecente})`)
+    check(temRelatorio && exists(caminho) && caminho === `docs/reports/${maisRecenteDaFeature}`, `Tracking ${id}: concluída com o relatório mais recente existente`, `Tracking ${id}: concluída sem relatório existente ou que não é o mais recente (${caminho}; mais recente: ${maisRecenteDaFeature})`)
   } else if (id === 'F07' && !STRICT) {
     check(!temRelatorio || exists(caminho), 'Tracking F07: aceito sem conclusão (F07 ainda não avaliada; use --strict depois)', `Tracking F07: relatório ${caminho} não existe`)
   } else {
