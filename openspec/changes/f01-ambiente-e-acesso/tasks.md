@@ -34,15 +34,15 @@
 
 ## 6. Gates e testes E2E
 
-- [ ] 6.1 Configurar Vitest (projetos unit e integração, schema `test` resetado por suíte) e Playwright (`webServer` em porta 3100); verificar que `npx vitest run` e `npx playwright test` executam
-- [ ] 6.2 Escrever `tests/e2e/auth.spec.ts` (cadastro → participante autenticado; login/logout dos três usuários de seed) e `tests/e2e/access.spec.ts` (visitante e participante bloqueados em `/gestao`, organizador acessa); verificar que passam
-- [ ] 6.3 Implementar `scripts/gates.mjs` e `npm run gates` (lint → typecheck → vitest → playwright) com código de saída não zero em falha; verificar que passa e que um teste quebrado propositalmente faz o comando falhar
+- [x] 6.1 Configurar Vitest (projetos unit e integração, schema `test` resetado por suíte) e Playwright (`webServer` em porta 3100); verificar que `npx vitest run` e `npx playwright test` executam
+- [x] 6.2 Escrever `tests/e2e/auth.spec.ts` (cadastro → participante autenticado; login/logout dos três usuários de seed) e `tests/e2e/access.spec.ts` (visitante e participante bloqueados em `/gestao`, organizador acessa); verificar que passam
+- [x] 6.3 Implementar `scripts/gates.mjs` e `npm run gates` (lint → typecheck → vitest → playwright) com código de saída não zero em falha; verificar que passa e que um teste quebrado propositalmente faz o comando falhar
 
 ## 7. Documentação e artefatos
 
-- [ ] 7.1 Escrever `AGENTS.md` com regras, os três comandos e o mapa de artefatos (PRD, `openspec/`, `docs/contracts/`, `docs/reports/`, `docs/tracking.md`) e `CLAUDE.md` apontando para ele; verificar com `tests/unit/agents-md.test.ts` que os comandos estão presentes e os caminhos existem
-- [ ] 7.2 Escrever README com pré-requisitos, comandos, endereços web/API, portas, credenciais dos dois organizadores e do participante, chave de parceiro e mapa do PRD; verificar que os valores conferem com a seed e o `.env.example`
-- [ ] 7.3 Criar `docs/tracking.md` (F01–F07 com ID, status e caminho do relatório) e `docs/contracts/F01.md` mapeando AC-01.1, AC-01.2 e AC-01.3 a verificações (tabela D9); verificar que todo critério de F01 tem ao menos um item verificável
+- [x] 7.1 Escrever `AGENTS.md` com regras, os três comandos e o mapa de artefatos (PRD, `openspec/`, `docs/contracts/`, `docs/reports/`, `docs/tracking.md`) e `CLAUDE.md` apontando para ele; verificar com `tests/unit/agents-md.test.ts` que os comandos estão presentes e os caminhos existem
+- [x] 7.2 Escrever README com pré-requisitos, comandos, endereços web/API, portas, credenciais dos dois organizadores e do participante, chave de parceiro e mapa do PRD; verificar que os valores conferem com a seed e o `.env.example`
+- [x] 7.3 Criar `docs/tracking.md` (F01–F07 com ID, status e caminho do relatório) e `docs/contracts/F01.md` mapeando AC-01.1, AC-01.2 e AC-01.3 a verificações (tabela D9); verificar que todo critério de F01 tem ao menos um item verificável
 
 ## 8. Verificação integrada
 
