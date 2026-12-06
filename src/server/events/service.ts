@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import type { Event } from '@/generated/prisma/client'
 import { prisma } from '@/server/db'
+import { withEventLock } from '@/server/tickets/lock'
 import { assertCapacityChange, CapacityChangeError } from './capacity'
 import { parseEventInput, type EventFieldErrors, type RawEventInput } from './schema'
 
@@ -46,18 +47,22 @@ export async function updateEvent(user: EventUser, id: string, input: Partial<Ra
   if (current.status === 'CANCELLED') return { ok: false, message: 'Evento cancelado não pode ser editado' }
   const parsed = parseEventInput(input, { now })
   if (!parsed.ok) return { ok: false, fieldErrors: parsed.fieldErrors }
+  // Verificação de lotação e gravação sob o mesmo lock do evento: uma compra simultânea não escapa da regra.
   try {
-    await assertCapacityChange(id, parsed.data.capacity)
+    const count = await withEventLock(id, async (tx) => {
+      await assertCapacityChange(id, parsed.data.capacity, tx)
+      // Atualização condicionada ao dono e ao estado: protege contra cancelamento concorrente.
+      const { count } = await tx.event.updateMany({
+        where: { id, organizerId: user.id, status: { not: 'CANCELLED' } },
+        data: parsed.data,
+      })
+      return count
+    })
+    if (count === 0) return { ok: false, message: 'Evento cancelado não pode ser editado' }
   } catch (e) {
     if (e instanceof CapacityChangeError) return { ok: false, fieldErrors: { capacity: e.message } }
     throw e
   }
-  // Atualização condicionada ao dono e ao estado: protege contra cancelamento concorrente.
-  const { count } = await prisma.event.updateMany({
-    where: { id, organizerId: user.id, status: { not: 'CANCELLED' } },
-    data: parsed.data,
-  })
-  if (count === 0) return { ok: false, message: 'Evento cancelado não pode ser editado' }
   return { ok: true, event: await getOwnedEvent(id, user) }
 }
 

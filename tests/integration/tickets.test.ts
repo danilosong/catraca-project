@@ -9,6 +9,7 @@ import {
   listUserTickets,
   purchaseTicket,
 } from '@/server/tickets'
+import { updateEvent } from '@/server/events/service'
 import { runSeed } from '../../prisma/seed-lib'
 
 let ORG: { id: string }
@@ -175,5 +176,53 @@ describe('concorrência (R07)', () => {
     expect(await prisma.ticket.count({ where: { eventId: ev.id } })).toBe(5)
     expect(await getAvailability(ev.id)).toEqual({ capacity: 5, occupied: 5, available: 0 })
     expect(new Set(await prisma.ticket.findMany({ where: { eventId: ev.id }, select: { code: true } }).then((r) => r.map((x) => x.code))).size).toBe(5)
+  })
+})
+
+describe('lotação na edição (AC-03.5, CX-15)', () => {
+  const raw = (capacity: number, over: Record<string, string> = {}) => {
+    const d = new Date(Date.now() + 30 * DAY)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return { name: 'Show', startsAt: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T12:00`, venue: 'Teatro', capacity: String(capacity), price: '100', ...over }
+  }
+  it('rejeita reduzir abaixo da ocupação (pendente + confirmado) e aceita igual e aumento', async () => {
+    const ev = await mkEvent({ capacity: 2 })
+    const a = await buy(ev.id)
+    await buy(ev.id)
+    await prisma.ticket.update({ where: { id: a.ticketId }, data: { status: 'CONFIRMED' } })
+    const low = await updateEvent(ORG, ev.id, raw(1))
+    expect(low.ok).toBe(false)
+    if (!low.ok) expect(low.fieldErrors?.capacity).toMatch(/ocupação atual.*2/)
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: ev.id } })).capacity).toBe(2)
+    expect((await updateEvent(ORG, ev.id, raw(2))).ok).toBe(true)
+    expect((await updateEvent(ORG, ev.id, raw(3))).ok).toBe(true)
+    expect(await getAvailability(ev.id)).toEqual({ capacity: 3, occupied: 2, available: 1 })
+  })
+  it('recusado não conta na ocupação: reduzir é permitido', async () => {
+    const ev = await mkEvent({ capacity: 2 })
+    const a = await buy(ev.id)
+    await buy(ev.id)
+    await prisma.ticket.update({ where: { id: a.ticketId }, data: { status: 'DECLINED' } })
+    expect((await updateEvent(ORG, ev.id, raw(1))).ok).toBe(true)
+  })
+  it('editar o preço não altera o preço de ingressos já comprados (4.2)', async () => {
+    const ev = await mkEvent({ capacity: 2 })
+    const t = await buy(ev.id)
+    expect((await updateEvent(ORG, ev.id, raw(2, { price: '150' }))).ok).toBe(true)
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: ev.id } })).priceCents).toBe(15000)
+    expect((await prisma.ticket.findUniqueOrThrow({ where: { id: t.ticketId } })).priceCents).toBe(10000)
+  })
+  it('edição de lotação e compra simultâneas nunca deixam ocupação acima da lotação', async () => {
+    for (let round = 0; round < 8; round++) {
+      const ev = await mkEvent({ capacity: 3 })
+      await buy(ev.id)
+      await buy(ev.id)
+      const [edit, purchase] = await Promise.allSettled([updateEvent(ORG, ev.id, raw(2)), buy(ev.id)])
+      const a = (await getAvailability(ev.id))!
+      expect(a.occupied).toBeLessThanOrEqual(a.capacity)
+      // Exatamente um dos dois vence: ou a lotação caiu para 2 (compra esgotada) ou a compra entrou (edição rejeitada).
+      const editOk = edit.status === 'fulfilled' && edit.value.ok
+      expect(editOk).toBe(purchase.status === 'rejected')
+    }
   })
 })
