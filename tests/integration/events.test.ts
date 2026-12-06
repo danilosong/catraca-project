@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
+import * as capacity from '@/server/events/capacity'
 import {
   createEvent,
   getEventForSale,
@@ -164,5 +165,53 @@ describe('publicação e vitrine', () => {
     const rej = await publishEvent(A, c.event.id)
     expect(rej.ok).toBe(false)
     expect((await prisma.event.findUniqueOrThrow({ where: { id: c.event.id } })).status).toBe('CANCELLED')
+  })
+})
+
+describe('eventos já iniciados', () => {
+  const rawEvent = (over: Record<string, unknown>) => ({
+    organizerId: A.id, name: 'Passado', venue: 'Teatro', capacity: 2, priceCents: 1000, startsAt: new Date(Date.now() - 3600_000), ...over,
+  })
+  it('rascunho com início passado não pode ser publicado', async () => {
+    const e = await prisma.event.create({ data: rawEvent({ name: 'Rascunho passado' }) as never })
+    const r = await publishEvent(A, e.id)
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.message).toBe('Não é possível publicar um evento cujo início já passou')
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: e.id } })).status).toBe('DRAFT')
+  })
+  it('publicar aceita now injetável', async () => {
+    const c = await createEvent(A, input({ startsAt: future(5) }))
+    if (!c.ok) throw new Error('falhou')
+    const depois = new Date(c.event.startsAt.getTime() + 1000)
+    expect((await publishEvent(A, c.event.id, depois)).ok).toBe(false)
+    expect((await publishEvent(A, c.event.id)).ok).toBe(true)
+  })
+  it('publicado com início passado some da vitrine e de getEventForSale', async () => {
+    const e = await prisma.event.create({ data: rawEvent({ name: 'Publicado passado', status: 'PUBLISHED', publishedAt: new Date() }) as never })
+    expect((await listEventsForSale()).some((x) => x.id === e.id)).toBe(false)
+    expect(await getEventForSale(e.id)).toBeNull()
+    // com now anterior ao início, aparece
+    const antes = new Date(e.startsAt.getTime() - 1000)
+    expect(await getEventForSale(e.id, antes)).not.toBeNull()
+    expect((await listEventsForSale(antes)).some((x) => x.id === e.id)).toBe(true)
+  })
+})
+
+describe('hook de lotação', () => {
+  it('CapacityChangeError vira fieldErrors.capacity; outros erros propagam', async () => {
+    const c = await createEvent(A, input({ name: 'Lotação' }))
+    if (!c.ok) throw new Error('falhou')
+    const spy = vi.spyOn(capacity, 'assertCapacityChange')
+    try {
+      spy.mockRejectedValueOnce(new capacity.CapacityChangeError('Lotação menor que a ocupação atual'))
+      const r = await updateEvent(A, c.event.id, input({ name: 'Mudou', capacity: '1' }))
+      expect(r).toEqual({ ok: false, fieldErrors: { capacity: 'Lotação menor que a ocupação atual' } })
+      expect((await prisma.event.findUniqueOrThrow({ where: { id: c.event.id } })).name).toBe('Lotação')
+
+      spy.mockRejectedValueOnce(new Error('falha inesperada'))
+      await expect(updateEvent(A, c.event.id, input({ name: 'Mudou' }))).rejects.toThrow('falha inesperada')
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

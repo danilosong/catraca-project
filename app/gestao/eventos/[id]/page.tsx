@@ -22,6 +22,7 @@ export default async function EventHubPage({
       <p><Link href="/gestao">← Meus eventos</Link></p>
       <h1>{event.name}</h1>
       {erro === 'publicar' ? <p role="alert">Não foi possível publicar o evento. Só é possível publicar um rascunho.</p> : null}
+      {erro === 'publicar-passado' ? <p role="alert">Não é possível publicar um evento cujo início já passou.</p> : null}
       <EventSummary event={event} />
       <EventActions event={event} />
       {/* F03–F07: acrescente aqui uma seção por feature (ingressos, check-in, painel). */}

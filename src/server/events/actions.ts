@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireRole } from '@/server/auth/guards'
 import { EVENT_FIELDS, type EventFieldErrors } from './schema'
-import { createEvent, publishEvent, updateEvent } from './service'
+import { createEvent, PUBLISH_PAST_MESSAGE, publishEvent, updateEvent } from './service'
 
 export type EventFormState = { message?: string; fieldErrors?: EventFieldErrors; values?: Record<string, string> } | null
 
@@ -44,6 +44,6 @@ export async function publishEventAction(eventId: string): Promise<void> {
   const user = await requireRole('ORGANIZER')
   const r = await publishEvent(user, eventId)
   revalidateEvent(eventId)
-  if (!r.ok) redirect(`/gestao/eventos/${eventId}?erro=publicar`)
+  if (!r.ok) redirect(`/gestao/eventos/${eventId}?erro=${r.message === PUBLISH_PAST_MESSAGE ? 'publicar-passado' : 'publicar'}`)
   redirect(`/gestao/eventos/${eventId}`)
 }
