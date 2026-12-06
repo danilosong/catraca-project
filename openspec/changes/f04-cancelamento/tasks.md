@@ -1,6 +1,6 @@
 ## 1. Preparação da wave paralela
 
-- [x] 1.1 Criar a branch `feat/f04-cancelamento` em worktree própria a partir do commit base pós-F03 (o mesmo da F05) e fazer o primeiro commit antes do último commit do PR da F05; verificar pelos timestamps de commit dos dois PRs
+- [ ] 1.1 Criar a branch `feat/f04-cancelamento` em worktree própria a partir do commit base pós-F03 (o mesmo da F05) e fazer o primeiro commit antes do último commit do PR da F05; verificar pelos timestamps de commit dos dois PRs
 - [x] 1.2 Revisar `docs/handoff/F03.md` e a fronteira de arquivos (D4); verificar que nenhuma tarefa abaixo toca em `src/server/partner` ou `app/api/partner`
 
 ## 2. Domínio
