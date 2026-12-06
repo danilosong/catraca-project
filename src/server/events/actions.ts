@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireRole } from '@/server/auth/guards'
+import { cancelEvent } from './cancel'
 import { EVENT_FIELDS, type EventFieldErrors } from './schema'
 import { createEvent, PUBLISH_PAST_MESSAGE, publishEvent, updateEvent } from './service'
 
@@ -45,5 +46,14 @@ export async function publishEventAction(eventId: string): Promise<void> {
   const r = await publishEvent(user, eventId)
   revalidateEvent(eventId)
   if (!r.ok) redirect(`/gestao/eventos/${eventId}?erro=${r.message === PUBLISH_PAST_MESSAGE ? 'publicar-passado' : 'publicar'}`)
+  redirect(`/gestao/eventos/${eventId}`)
+}
+
+export async function cancelEventAction(eventId: string): Promise<void> {
+  const user = await requireRole('ORGANIZER')
+  const r = await cancelEvent(user, eventId)
+  revalidateEvent(eventId)
+  revalidatePath('/meus-ingressos')
+  if (!r.ok) redirect(`/gestao/eventos/${eventId}?erro=cancelar`)
   redirect(`/gestao/eventos/${eventId}`)
 }
