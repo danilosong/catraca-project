@@ -25,6 +25,6 @@
 
 ## 5. Contrato e handoff
 
-- [ ] 5.1 Escrever `docs/handoff/F03.md` com os serviços de D5, os erros, `withEventLock` e a fila de pagamento, como contrato da wave 4; verificar que as assinaturas conferem com o código
-- [ ] 5.2 Escrever `docs/contracts/F03.md` mapeando AC-03.1 a AC-03.5, CX-02, CX-03 e CX-15; verificar que todos estão mapeados
-- [ ] 5.3 Atualizar o README com a justificativa do controle de concorrência e do gateway assíncrono e atualizar `docs/tracking.md`; verificar `npm run gates` com código 0
+- [x] 5.1 Escrever `docs/handoff/F03.md` com os serviços de D5, os erros, `withEventLock` e a fila de pagamento, como contrato da wave 4; verificar que as assinaturas conferem com o código
+- [x] 5.2 Escrever `docs/contracts/F03.md` mapeando AC-03.1 a AC-03.5, CX-02, CX-03 e CX-15; verificar que todos estão mapeados
+- [x] 5.3 Atualizar o README com a justificativa do controle de concorrência e do gateway assíncrono e atualizar `docs/tracking.md`; verificar `npm run gates` com código 0
