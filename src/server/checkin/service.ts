@@ -1,13 +1,10 @@
 import { getOwnedEvent, type EventUser } from '@/server/events/service'
 import { withEventLock } from '@/server/tickets/lock'
+import { normalizeTicketCode } from './normalize'
 import { decideCheckIn } from './decide'
 import { CHECKIN_MESSAGES, type CheckInMessage } from './messages'
 
-export type CheckInResult = { message: CheckInMessage; released: boolean }
-
-export function normalizeTicketCode(raw: string): string {
-  return raw.trim().toUpperCase()
-}
+export type CheckInResult = { message: CheckInMessage; released: boolean; code: string }
 
 /**
  * Check-in (F06 D1). Evento de outro organizador ou inexistente → notFound() (getOwnedEvent), sem registrar nada.
@@ -18,15 +15,15 @@ export async function checkInTicket(user: EventUser, eventId: string, rawCode: s
   await getOwnedEvent(eventId, user)
   const code = normalizeTicketCode(rawCode)
   return withEventLock(eventId, async (tx, event) => {
-    if (!event) return { message: CHECKIN_MESSAGES.invalid, released: false }
+    if (!event) return { message: CHECKIN_MESSAGES.invalid, released: false, code }
     const ticket = code ? await tx.ticket.findUnique({ where: { code } }) : null
     const message = decideCheckIn({ ticket, ticketEventId: ticket?.eventId ?? null, eventId, eventStatus: event.status })
-    if (message !== CHECKIN_MESSAGES.released) return { message, released: false }
+    if (message !== CHECKIN_MESSAGES.released) return { message, released: false, code }
     const { count } = await tx.ticket.updateMany({
       where: { id: ticket!.id, status: 'CONFIRMED', checkedInAt: null },
       data: { checkedInAt: new Date() },
     })
-    if (count !== 1) return { message: CHECKIN_MESSAGES.alreadyUsed, released: false }
-    return { message: CHECKIN_MESSAGES.released, released: true }
+    if (count !== 1) return { message: CHECKIN_MESSAGES.alreadyUsed, released: false, code }
+    return { message: CHECKIN_MESSAGES.released, released: true, code }
   })
 }
