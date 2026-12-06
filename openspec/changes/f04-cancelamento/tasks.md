@@ -1,6 +1,6 @@
 ## 1. Preparação da wave paralela
 
-- [ ] 1.1 Criar a branch `feat/f04-cancelamento` em worktree própria a partir do commit base pós-F03 (o mesmo da F05) e fazer o primeiro commit antes do último commit do PR da F05; verificar pelos timestamps de commit dos dois PRs
+- [x] 1.1 Criar a branch `feat/f04-cancelamento` em worktree própria a partir do commit base pós-F03 (o mesmo da F05) e fazer o primeiro commit antes do último commit do PR da F05; verificar pelos timestamps de commit dos dois PRs
 - [x] 1.2 Revisar `docs/handoff/F03.md` e a fronteira de arquivos (D4); verificar que nenhuma tarefa abaixo toca em `src/server/partner` ou `app/api/partner`
 
 ## 2. Domínio
@@ -18,4 +18,4 @@
 ## 4. Contrato e integração
 
 - [x] 4.1 Escrever `docs/contracts/F04.md` mapeando AC-04.1 a AC-04.3, CX-04, CX-05 e CX-16, e registrando CX-17 como verificação pós-merge junto da F05; verificar que todos estão mapeados
-- [ ] 4.2 Abrir o PR de `feat/f04-cancelamento`, registrar o link no README e atualizar `docs/tracking.md`; verificar `npm run gates` com código 0 na branch
+- [x] 4.2 Abrir o PR de `feat/f04-cancelamento`, registrar o link no README e atualizar `docs/tracking.md`; verificar `npm run gates` com código 0 na branch
