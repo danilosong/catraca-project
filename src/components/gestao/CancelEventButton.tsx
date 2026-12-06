@@ -1,8 +1,14 @@
 'use client'
 
+import { useFormStatus } from 'react-dom'
 import { cancelEventAction } from '@/server/events/actions'
 
-/** Cancelamento é irreversível: pede confirmação antes de enviar a ação. */
+function SubmitButton() {
+  const { pending } = useFormStatus()
+  return <button type="submit" disabled={pending}>{pending ? 'Cancelando…' : 'Cancelar evento'}</button>
+}
+
+/** Cancelamento é irreversível: pede confirmação e desabilita o botão enquanto a ação roda (evita segundo envio). */
 export function CancelEventButton({ eventId }: { eventId: string }) {
   return (
     <form
@@ -11,7 +17,7 @@ export function CancelEventButton({ eventId }: { eventId: string }) {
         if (!window.confirm('Cancelar este evento? A ação é irreversível: ingressos confirmados serão estornados e os pendentes cancelados.')) e.preventDefault()
       }}
     >
-      <button type="submit">Cancelar evento</button>
+      <SubmitButton />
     </form>
   )
 }
