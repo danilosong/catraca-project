@@ -3,7 +3,12 @@ import bcrypt from 'bcryptjs'
 import type { PrismaClient } from '../src/generated/prisma/client'
 
 export const SEED_PASSWORD = 'catraca123'
-export const PARTNER_KEY = 'catraca-partner-test-key'
+export const DEFAULT_PARTNER_KEY = 'catraca-partner-test-key'
+
+/** Chave de parceiro da seed: PARTNER_API_KEY ou o padrão de teste. */
+export function partnerKey(source: Record<string, string | undefined> = process.env) {
+  return source.PARTNER_API_KEY || DEFAULT_PARTNER_KEY
+}
 
 export const SEED_USERS = [
   { name: 'Organizador A', email: 'organizador.a@catraca.local', role: 'ORGANIZER' },
@@ -26,7 +31,7 @@ export async function runSeed(prisma: PrismaClient) {
       update: { name: u.name, role: u.role, passwordHash },
     })
   }
-  const keyHash = sha256(PARTNER_KEY)
+  const keyHash = sha256(partnerKey())
   await prisma.partnerApiKey.upsert({
     where: { keyHash },
     create: { name: 'Parceiro de teste', keyHash, active: true },

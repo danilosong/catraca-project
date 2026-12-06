@@ -1,9 +1,10 @@
 import 'dotenv/config'
 import { PrismaClient } from '../src/generated/prisma/client'
-import { createAdapter, DEFAULT_DATABASE_URL } from '../src/server/db-url'
+import { createAdapter } from '../src/server/db-url'
+import { effectiveDatabaseUrl } from '../src/server/default-db-url'
 import { runSeed } from './seed-lib'
 
-const prisma = new PrismaClient({ adapter: createAdapter(process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL) })
+const prisma = new PrismaClient({ adapter: createAdapter(effectiveDatabaseUrl()) })
 
 runSeed(prisma)
   .then(() => console.log('Seed concluída.'))

@@ -20,6 +20,7 @@ model User {
   role         Role
   createdAt    DateTime  @default(now())
   sessions     Session[]
+  events       Event[]
 }
 
 model Session {
@@ -38,4 +39,29 @@ model PartnerApiKey {
   keyHash   String   @unique
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  organizerId String
+  organizer   User        @relation(fields: [organizerId], references: [id])
+  name        String
+  startsAt    DateTime    @db.Timestamptz(3)
+  venue       String
+  capacity    Int
+  priceCents  Int
+  status      EventStatus @default(DRAFT)
+  publishedAt DateTime?   @db.Timestamptz(3)
+  cancelledAt DateTime?   @db.Timestamptz(3)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([status, startsAt])
+  @@index([organizerId])
 }

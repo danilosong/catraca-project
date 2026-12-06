@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg'
+import { defaultDatabaseUrl } from './default-db-url'
 
-export const DEFAULT_DATABASE_URL = 'postgresql://catraca:catraca@localhost:5432/catraca'
+export const DEFAULT_DATABASE_URL = defaultDatabaseUrl()
 
 /** Cria o adapter pg respeitando o parâmetro `?schema=` (o adapter não o interpreta sozinho). */
 export function createAdapter(databaseUrl: string = DEFAULT_DATABASE_URL) {

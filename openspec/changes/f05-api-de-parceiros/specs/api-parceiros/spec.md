@@ -16,7 +16,7 @@ Todas as rotas sob `/api/partner` SHALL exigir o cabeçalho `X-Api-Key` com uma 
 - **THEN** a resposta é `401 unauthorized`, não `422`
 
 ### Requirement: Listagem de eventos à venda
-`GET /api/partner/events` SHALL retornar `200` com um array de objetos `{ id, name, startsAt, priceCents, availableSeats }` contendo apenas eventos publicados e não cancelados. `id` é string, `startsAt` é data e hora ISO 8601, e `priceCents` e `availableSeats` são inteiros com o saldo real de vagas de todos os canais.
+`GET /api/partner/events` SHALL retornar `200` com um array de objetos `{ id, name, startsAt, priceCents, availableSeats }` contendo apenas eventos publicados, não cancelados e cujo início ainda não chegou (mesma regra da vitrine). `id` é string, `startsAt` é data e hora ISO 8601, e `priceCents` e `availableSeats` são inteiros com o saldo real de vagas de todos os canais.
 
 #### Scenario: Rascunho excluído
 - **WHEN** existe um evento em rascunho

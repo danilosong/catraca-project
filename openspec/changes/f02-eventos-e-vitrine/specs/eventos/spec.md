@@ -34,6 +34,10 @@ Todo evento SHALL nascer em rascunho. O proprietário SHALL poder publicar um ev
 - **WHEN** o proprietário publica um evento em rascunho
 - **THEN** o estado passa a publicado e o evento aparece na vitrine
 
+#### Scenario: Publicação de evento cujo início já passou
+- **WHEN** o proprietário tenta publicar um rascunho cuja data de início já passou
+- **THEN** a publicação é rejeitada com mensagem informando que o início já passou e o evento continua em rascunho
+
 #### Scenario: Publicação de evento cancelado
 - **WHEN** alguém tenta publicar um evento cancelado
 - **THEN** a operação é rejeitada e o estado permanece cancelado

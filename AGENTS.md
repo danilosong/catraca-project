@@ -11,7 +11,7 @@ Regras de trabalho para qualquer agente (Codex, Claude Code, Gemini CLI, Cursor)
 5. **Avaliação independente**: quem avalia é um agente diferente do implementador, em sessão separada ou subagente novo com **contexto vazio**, recebendo apenas o contrato (`docs/contracts/`), o ambiente e o commit a avaliar.
 6. **Commits pequenos e frequentes**, com mensagens no formato `tipo(escopo): resumo` (ex.: `feat(f01): ...`). Um assunto por commit.
 7. **Os gates devem passar antes de abrir PR** (`npm run gates` com código 0). Não desative, pule nem enfraqueça testes para passar.
-8. **F04 e F05 correm em paralelo** (wave 4), cada uma em sua própria branch e worktree a partir da mesma base após F03. O primeiro commit de cada PR deve ser anterior ao último commit do outro. Combine antes os pontos de extensão usados.
+8. **F04 e F05 correm em paralelo** (wave 4), cada uma em sua própria branch e worktree a partir da mesma base após F03. O primeiro commit de cada PR deve ser anterior ao último commit do outro. Combine antes os pontos de extensão usados. Cada worktree paralela deve usar `COMPOSE_PROJECT_NAME`, `DB_PORT`, `WEB_PORT` e `E2E_PORT` próprios (ex.: `COMPOSE_PROJECT_NAME=catraca-f05 DB_PORT=5434 WEB_PORT=3002 E2E_PORT=3102`), para não colidir em containers, volume e portas; `up`, `down` e `gates` respeitam essas variáveis.
 9. Atualize `docs/tracking.md` (status e caminho do relatório mais recente) ao mudar o estado de uma feature.
 10. Não commite segredos nem `.env`; os padrões de desenvolvimento estão em `.env.example`.
 
@@ -21,14 +21,14 @@ Regras de trabalho para qualquer agente (Codex, Claude Code, Gemini CLI, Cursor)
 |---|---|
 | `npm run up` | Sobe o ambiente completo: banco (Docker), migrações, seed, build e web. Idempotente. |
 | `npm run down` | Derruba web e containers do projeto e confere que as portas ficaram livres. Idempotente. |
-| `npm run gates` | Roda lint, typecheck, vitest (unit e integração) e Playwright (E2E, porta 3100); código ≠ 0 em qualquer falha. |
+| `npm run gates` | Roda lint, typecheck, vitest (unit e integração) e Playwright (E2E, porta 3100 ou `E2E_PORT`); código ≠ 0 em qualquer falha. |
 
 ## Endereços e portas
 
 - Web: http://localhost:3000 (`WEB_PORT`)
 - API: http://localhost:3000/api — saúde em http://localhost:3000/api/health
 - PostgreSQL: localhost:5432 (`DB_PORT`), usuário/senha/banco `catraca`
-- E2E (somente nos gates): http://localhost:3100
+- E2E (somente nos gates): http://localhost:3100 (`E2E_PORT`)
 - Contas de seed (senha `catraca123`): `organizador.a@catraca.local`, `organizador.b@catraca.local`, `participante@catraca.local`
 - Chave de parceiro de teste: `catraca-partner-test-key`
 
@@ -47,4 +47,4 @@ Regras de trabalho para qualquer agente (Codex, Claude Code, Gemini CLI, Cursor)
 
 ## Estrutura do código
 
-`app/` (páginas e rotas), `src/server/` (env, db, auth), `prisma/` (schema, migrações, seed), `scripts/` (up, down, gates), `tests/unit`, `tests/integration`, `tests/e2e`.
+`app/` (páginas e rotas: vitrine `/`, `/eventos/[id]`, gestão `/gestao/**`), `src/server/` (env, db, auth, events), `src/components/` (inclui `gestao/`), `prisma/` (schema, migrações, seed), `scripts/` (up, down, gates), `tests/unit`, `tests/integration`, `tests/e2e`.

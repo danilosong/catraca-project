@@ -39,7 +39,8 @@ function buildIsFresh() {
   const buildId = join(ROOT, '.next', 'BUILD_ID')
   if (!existsSync(buildId)) return false
   const built = statSync(buildId).mtimeMs
-  const inputs = ['app', 'src', 'prisma', 'package.json', 'package-lock.json', 'tsconfig.json', 'next.config.ts', 'next.config.js', 'next.config.mjs']
+  const envFiles = readdirSync(ROOT).filter((n) => n === '.env' || n.startsWith('.env.'))
+  const inputs = ['app', 'src', 'prisma', 'public', 'proxy.ts', 'middleware.ts', 'package.json', 'package-lock.json', 'tsconfig.json', 'next.config.ts', 'next.config.js', 'next.config.mjs', ...envFiles]
   return inputs.every((p) => newestMtime(join(ROOT, p)) <= built)
 }
 

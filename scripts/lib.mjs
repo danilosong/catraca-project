@@ -11,6 +11,7 @@ export const PID_FILE = join(RUN_DIR, 'web.pid')
 export const LOG_FILE = join(RUN_DIR, 'web.log')
 
 export const WEB_PORT = Number(process.env.WEB_PORT || 3000)
+export const E2E_PORT = Number(process.env.E2E_PORT || 3100)
 export const DB_PORT = Number(process.env.DB_PORT || 5432)
 export const DATABASE_URL =
   process.env.DATABASE_URL || `postgresql://catraca:catraca@localhost:${DB_PORT}/catraca`
@@ -19,6 +20,7 @@ export const childEnv = () => ({
   ...process.env,
   WEB_PORT: String(WEB_PORT),
   DB_PORT: String(DB_PORT),
+  E2E_PORT: String(E2E_PORT),
   DATABASE_URL,
 })
 
@@ -87,7 +89,7 @@ export function commandLine(pid) {
 /** O processo pertence a este projeto (cwd ou linha de comando referencia ROOT / next start)? */
 export function isProjectProcess(pid) {
   const cmd = commandLine(pid)
-  if (cmd.includes(ROOT)) return true
+  if (cmd.includes(ROOT + '/') || cmd.endsWith(ROOT) || cmd.includes(ROOT + ' ')) return true
   const cwd = spawnSync('readlink', [`/proc/${pid}/cwd`], { encoding: 'utf8' }).stdout?.trim()
   if (cwd && (cwd === ROOT || cwd.startsWith(ROOT + '/'))) return true
   const lsofCwd = spawnSync('lsof', ['-a', '-p', String(pid), '-d', 'cwd', '-Fn'], { encoding: 'utf8' }).stdout || ''

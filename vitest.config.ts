@@ -1,9 +1,11 @@
+import 'dotenv/config'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { testDatabaseUrl } from './src/server/default-db-url'
 
 const alias = { '@': fileURLToPath(new URL('./src', import.meta.url)) }
 
-export const TEST_DATABASE_URL = 'postgresql://catraca:catraca@localhost:5432/catraca?schema=test'
+export const TEST_DATABASE_URL = testDatabaseUrl()
 
 export default defineConfig({
   test: {
@@ -19,7 +21,7 @@ export default defineConfig({
           include: ['tests/integration/**/*.test.ts'],
           environment: 'node',
           globalSetup: ['tests/integration/global-setup.ts'],
-          env: { DATABASE_URL: process.env.TEST_DATABASE_URL ?? TEST_DATABASE_URL },
+          env: { DATABASE_URL: TEST_DATABASE_URL },
           fileParallelism: false,
           testTimeout: 30000,
           hookTimeout: 60000,

@@ -23,7 +23,8 @@ describe('safeNext', () => {
   it('aceita só caminhos relativos seguros', () => {
     expect(safeNext('/gestao')).toBe('/gestao')
     expect(safeNext('/a?b=1')).toBe('/a?b=1')
-    for (const bad of ['//evil.com', 'https://evil.com', '/\\evil.com', 'gestao', '', undefined, null, ['/x']]) {
+    expect(safeNext('/ok?x=1')).toBe('/ok?x=1')
+    for (const bad of ['//evil.com', 'https://evil.com', '/\\evil.com', '/\t/evil.com', '/\n/evil.com', decodeURIComponent('/%09/evil.com'), '/a\\b', '/\\\\evil.com', 'gestao', '', undefined, null, ['/x']]) {
       expect(safeNext(bad)).toBeNull()
     }
   })

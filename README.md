@@ -2,7 +2,7 @@
 
 Plataforma local para venda de ingressos de pequenos eventos. Visitantes encontram eventos, participantes compram ingressos, organizadores gerenciam vendas e entrada, e parceiros vendem pela API. Os dois canais compartilham a mesma lotação e o mesmo ciclo de vida dos ingressos. O requisito completo está em [`docs/PRD_Catraca.md`](docs/PRD_Catraca.md).
 
-Estado atual: **F01 (ambiente e acesso)** — ambiente local, seed, cadastro/login/logout, papéis e gates. As demais features estão em `docs/tracking.md`.
+Estado atual: **F01 (ambiente e acesso)** e **F02 (eventos e vitrine)** — ambiente local, seed, cadastro/login/logout, papéis e gates; organizadores criam, editam e publicam eventos em `/gestao`, e a vitrine pública (`/`, `/eventos/[id]`) lista os eventos publicados. As demais features estão em `docs/tracking.md`.
 
 ## Pré-requisitos
 
@@ -31,9 +31,11 @@ Os gates não derrubam um ambiente que já estava ativo por `npm run up`; o E2E 
 | Web | http://localhost:3000 |
 | API | http://localhost:3000/api (saúde: http://localhost:3000/api/health → `{"status":"ok","db":"ok"}`) |
 | PostgreSQL | `localhost:5432` (usuário, senha e banco `catraca`) |
-| E2E (somente gates) | http://localhost:3100 |
+| E2E (somente gates) | http://localhost:3100 (`E2E_PORT`) |
 
-Variáveis opcionais (padrões em `.env.example`): `WEB_PORT` (3000), `DB_PORT` (5432), `DATABASE_URL`, `APP_URL`, `SESSION_SECRET`, `PARTNER_API_KEY`. Exemplo: `WEB_PORT=3001 npm run up`. Se uma porta estiver ocupada, `up` falha com mensagem clara.
+Variáveis opcionais (padrões em `.env.example`): `WEB_PORT` (3000), `DB_PORT` (5432), `DATABASE_URL`, `APP_URL`, `SESSION_SECRET`, `PARTNER_API_KEY`, `APP_TIMEZONE` (fuso das datas de eventos, padrão `America/Sao_Paulo`). Exemplo: `WEB_PORT=3001 npm run up`. Se uma porta estiver ocupada, `up` falha com mensagem clara.
+
+**Worktrees/ambientes paralelos:** cada um deve usar valores próprios de `COMPOSE_PROJECT_NAME` (padrão `catraca`; define containers e volume do Docker), `DB_PORT`, `WEB_PORT` e `E2E_PORT` (padrão 3100, usada só nos gates). Exemplo: `COMPOSE_PROJECT_NAME=catraca-f04 DB_PORT=5433 WEB_PORT=3001 E2E_PORT=3101 npm run gates`. Use as mesmas variáveis em `up` e `down`. Os gates falham com mensagem clara se a porta E2E estiver ocupada.
 
 ## Credenciais de seed
 
@@ -66,7 +68,7 @@ Next.js (App Router, TypeScript) full-stack + Prisma 7 + PostgreSQL 16 em contai
 - **Autorização em duas camadas**: `proxy.ts` filtra ausência de sessão e os guards (`requireRole`) no servidor são a barreira real.
 - Scripts de orquestração em Node (`scripts/*.mjs`) para funcionar igual em Linux e macOS sem dependências extras.
 
-Detalhes e alternativas descartadas: `openspec/changes/f01-ambiente-e-acesso/design.md`.
+Detalhes e alternativas descartadas: `openspec/changes/archive/2026-12-06-f01-ambiente-e-acesso/design.md`.
 
 ## PRs paralelos (F04 e F05)
 
