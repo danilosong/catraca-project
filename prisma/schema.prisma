@@ -118,3 +118,8 @@ model PaymentJob {
 
   @@index([processedAt, dueAt])
 }
+
+model WorkerHeartbeat {
+  name   String   @id
+  beatAt DateTime @db.Timestamptz(3)
+}
