@@ -66,7 +66,7 @@ Next.js (App Router, TypeScript) full-stack + Prisma 7 + PostgreSQL 16 em contai
 - **Autorização em duas camadas**: `proxy.ts` filtra ausência de sessão e os guards (`requireRole`) no servidor são a barreira real.
 - Scripts de orquestração em Node (`scripts/*.mjs`) para funcionar igual em Linux e macOS sem dependências extras.
 
-Detalhes e alternativas descartadas: `openspec/changes/f01-ambiente-e-acesso/design.md`.
+Detalhes e alternativas descartadas: `openspec/changes/archive/2026-12-06-f01-ambiente-e-acesso/design.md`.
 
 ## PRs paralelos (F04 e F05)
 
