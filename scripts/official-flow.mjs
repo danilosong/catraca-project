@@ -3,6 +3,8 @@
 // scripts/check-artifacts.mjs. Leva alguns minutos (esperas de 45 s e os gates). Fica fora de `npm run gates` (design F07 D4).
 // Uso (na raiz de um clone limpo, sem nada rodando): node scripts/official-flow.mjs [--skip-gates]
 //   --skip-gates  pula só a execução dos gates dentro do passo 17 (derrubada, nova subida e seed continuam).
+//   --relaxed     passo 18 sem --strict: aceita a F07 "em avaliação" no tracking (antes da avaliação da F07). Imprime AVISO e
+//                 termina com "ROTEIRO: OK (18/18, modo relaxado...)", que não vale como aceite final.
 // Respeita WEB_PORT, DB_PORT, E2E_PORT e COMPOSE_PROJECT_NAME. Código ≠ 0 se algum passo falhar.
 import { spawnSync } from 'node:child_process'
 import { DB_PORT, E2E_PORT, ROOT, WEB_PORT, portOpen, run, sleep } from './lib.mjs'
@@ -15,6 +17,7 @@ const A = 'organizador.a@catraca.local'
 const B = 'organizador.b@catraca.local'
 const PARTICIPANTE = 'participante@catraca.local'
 const SKIP_GATES = process.argv.includes('--skip-gates')
+const RELAXED = process.argv.includes('--relaxed')
 const CARTAO = (final) => `400000000000${final}`
 
 const fail = (msg) => {
@@ -410,11 +413,13 @@ passo(17, 'Gates passam; derrubada libera portas e containers; nova subida e see
 })
 
 passo(18, 'Artefatos: PRD, contratos, relatórios, tracking, AGENTS.md e PRs (check-artifacts)', async () => {
-  const r = spawnSync(process.execPath, ['scripts/check-artifacts.mjs'], { cwd: ROOT, encoding: 'utf8' })
+  // Por padrão exige tudo (--strict): F01 a F07 concluídas, com os relatórios mais recentes. --relaxed aceita a F07 ainda em avaliação.
+  const r = spawnSync(process.execPath, ['scripts/check-artifacts.mjs', ...(RELAXED ? [] : ['--strict'])], { cwd: ROOT, encoding: 'utf8' })
   process.stdout.write(r.stdout)
   process.stderr.write(r.stderr)
   assert(r.status === 0, 'check-artifacts falhou')
-  return 'check-artifacts com código 0'
+  if (RELAXED) console.log('  AVISO: modo relaxado, o tracking da F07 não foi exigido (sem --strict)')
+  return `check-artifacts${RELAXED ? '' : ' --strict'} com código 0`
 })
 
 // ---- Execução -------------------------------------------------------------------------------------------------
@@ -439,7 +444,10 @@ async function main() {
   await browser?.close().catch(() => {})
   console.log('\n=== Resumo do roteiro oficial ===')
   for (const r of resultados) console.log(`  passo ${String(r.n).padStart(2)}  ${r.ok ? 'OK    ' : 'FALHOU'}`)
-  console.log(falhou || resultados.length < passos.length ? '\nROTEIRO: FALHOU' : '\nROTEIRO: OK (18/18)')
+  const completo = !falhou && resultados.length === passos.length
+  if (!completo) console.log('\nROTEIRO: FALHOU')
+  else if (RELAXED) console.log('\nAVISO: modo relaxado, o roteiro NÃO vale como aceite final.\nROTEIRO: OK (18/18, modo relaxado: tracking da F07 não exigido)')
+  else console.log('\nROTEIRO: OK (18/18)')
   process.exit(falhou ? 1 : 0)
 }
 
