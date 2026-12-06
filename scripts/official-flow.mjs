@@ -143,11 +143,9 @@ const passos = []
 const passo = (n, titulo, fn) => passos.push({ n, titulo, fn })
 
 passo(1, 'Ambiente sobe sem configuração adicional; web, API e seed disponíveis', async () => {
-  let h = await fetch(`${BASE}/api/health`).then((r) => r.json()).catch(() => null)
-  if (h?.status !== 'ok') {
-    assert(run('npm', ['run', 'up']) === 0, 'npm run up falhou')
-    h = await fetch(`${BASE}/api/health`).then((r) => r.json())
-  }
+  // `up` é idempotente: roda sempre, mesmo que o ambiente já responda.
+  assert(run('npm', ['run', 'up']) === 0, 'npm run up falhou')
+  const h = await fetch(`${BASE}/api/health`).then((r) => r.json())
   eq([h.status, h.db, h.worker], ['ok', 'ok', 'ok'], 'saúde')
   const s = await sessaoComo(A)
   await s.context.close()
