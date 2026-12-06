@@ -40,3 +40,12 @@ describe('testDatabaseUrl', () => {
     expect(testDatabaseUrl({ TEST_DATABASE_URL: 'postgresql://z/y?schema=t' })).toBe('postgresql://z/y?schema=t')
   })
 })
+
+describe('GATEWAY_DELAY_SCALE', () => {
+  it('padrão 1, aceita escala menor e rejeita negativa ou inválida', () => {
+    expect(loadEnv({}).GATEWAY_DELAY_SCALE).toBe(1)
+    expect(loadEnv({ GATEWAY_DELAY_SCALE: '0.01' }).GATEWAY_DELAY_SCALE).toBe(0.01)
+    expect(() => loadEnv({ GATEWAY_DELAY_SCALE: '-1' })).toThrow()
+    expect(() => loadEnv({ GATEWAY_DELAY_SCALE: 'x' })).toThrow()
+  })
+})

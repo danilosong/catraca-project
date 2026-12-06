@@ -1,10 +1,10 @@
 ## 1. Modelo e serviço de compra
 
-- [ ] 1.1 Adicionar `Ticket`, `PaymentJob` e os enums (D1) com migração; verificar a migração em banco limpo
-- [ ] 1.2 Implementar o gerador de código (D4) com retry; verificar com teste unitário de alfabeto e tamanho e teste de integração de unicidade
-- [ ] 1.3 Implementar `withEventLock` e `purchaseTicket` (D2, D5) com a ordem de erros cartão → evento → vaga; verificar com testes de integração: cartão de 15 dígitos não cria ingresso, rascunho é rejeitado e compra aceita fica pendente com preço vigente
-- [ ] 1.4 Implementar `getAvailability`, `getTicket` e `listUserTickets`; verificar que o pendente ocupa vaga e o cancelado retorna 0
-- [ ] 1.5 Escrever teste de concorrência com 30 `purchaseTicket` paralelos em evento de lotação 5; verificar exatamente 5 sucessos e 25 `SoldOutError`, repetindo 2 rodadas
+- [x] 1.1 Adicionar `Ticket`, `PaymentJob` e os enums (D1) com migração; verificar a migração em banco limpo
+- [x] 1.2 Implementar o gerador de código (D4) com retry; verificar com teste unitário de alfabeto e tamanho e teste de integração de unicidade
+- [x] 1.3 Implementar `withEventLock` e `purchaseTicket` (D2, D5) com a ordem de erros cartão → evento → vaga; verificar com testes de integração: cartão de 15 dígitos não cria ingresso, rascunho é rejeitado e compra aceita fica pendente com preço vigente
+- [x] 1.4 Implementar `getAvailability`, `getTicket` e `listUserTickets`; verificar que o pendente ocupa vaga e o cancelado retorna 0
+- [x] 1.5 Escrever teste de concorrência com 30 `purchaseTicket` paralelos em evento de lotação 5; verificar exatamente 5 sucessos e 25 `SoldOutError`, repetindo 2 rodadas
 
 ## 2. Gateway simulado
 

@@ -20,6 +20,8 @@ const schema = z.object({
         return false
       }
     }, 'APP_TIMEZONE deve ser um fuso IANA válido'),
+  /** Multiplicador dos prazos do gateway simulado (1 = padrão do PRD; testes podem usar escalas menores). */
+  GATEWAY_DELAY_SCALE: z.coerce.number().min(0).default(1),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 })
 
