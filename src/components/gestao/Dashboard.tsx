@@ -4,7 +4,7 @@ import { formatCents } from '@/server/events/money'
 
 /** Seção "Painel" do hub (F07 D3). Server Component: o evento já vem validado como do proprietário. */
 export async function Dashboard({ event }: { event: Event }) {
-  const d = await computeEventDashboard(event)
+  const d = await computeEventDashboard(event.id)
   const items: [string, string, string][] = [
     ['confirmados', 'Confirmados', String(d.confirmed)],
     ['pendentes', 'Pendentes', String(d.pending)],

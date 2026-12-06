@@ -143,7 +143,14 @@ describe('getEventDashboard', () => {
     await confere()
     await cancelEvent(A, e.id)
     await confere()
-    expect((await computeEventDashboard((await prisma.event.findUnique({ where: { id: e.id } }))!)).available).toBe(0)
+    expect((await computeEventDashboard(e.id)).available).toBe(0)
+  })
+
+  it('evento cancelado nunca mostra vagas > 0, mesmo com ingressos que ainda ocupariam vaga', async () => {
+    const e = await mkEvent({ capacity: 5 })
+    await buy(e.id, '0003', 'STOREFRONT', 1)
+    await prisma.event.update({ where: { id: e.id }, data: { status: 'CANCELLED' } }) // ingresso pendente intocado
+    expect(await computeEventDashboard(e.id)).toMatchObject({ pending: 1, available: 0 })
   })
 
   it('CX-11: outro organizador recebe "não encontrado"', async () => {

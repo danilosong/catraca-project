@@ -1,4 +1,4 @@
-import type { Event } from '@/generated/prisma/client'
+import { notFound } from 'next/navigation'
 import { prisma } from '@/server/db'
 import { getOwnedEvent } from '@/server/events/service'
 
@@ -15,25 +15,33 @@ export type EventDashboard = {
   refunded: number
 }
 
-type Row = { confirmed: bigint; pending: bigint; checkins: bigint; revenue_cents: bigint; refunded: bigint }
+type Row = { status: string; capacity: number; confirmed: bigint; pending: bigint; checkins: bigint; revenue_cents: bigint; refunded: bigint }
 
-/** Indicadores do evento em uma única consulta agregada (mesmo snapshot). Sem checagem de dono: use `getEventDashboard`. */
-export async function computeEventDashboard(event: Pick<Event, 'id' | 'capacity' | 'status'>): Promise<EventDashboard> {
+/**
+ * Indicadores do evento em uma única instrução SQL: status, lotação e contagens saem do mesmo snapshot, então
+ * `available` nunca mistura um evento cancelado com contagens antigas. Sem checagem de dono: use `getEventDashboard`.
+ */
+export async function computeEventDashboard(eventId: string): Promise<EventDashboard> {
   const [row] = await prisma.$queryRaw<Row[]>`
     SELECT
-      COUNT(*) FILTER (WHERE status = 'CONFIRMED')                               AS confirmed,
-      COUNT(*) FILTER (WHERE status = 'PENDING')                                 AS pending,
-      COUNT(*) FILTER (WHERE status = 'CONFIRMED' AND "checkedInAt" IS NOT NULL) AS checkins,
-      COALESCE(SUM("priceCents") FILTER (WHERE status = 'CONFIRMED'), 0)         AS revenue_cents,
-      COUNT(*) FILTER (WHERE status = 'REFUNDED')                                AS refunded
-    FROM "Ticket" WHERE "eventId" = ${event.id}`
+      e.status::text AS status,
+      e.capacity AS capacity,
+      COUNT(t.id) FILTER (WHERE t.status = 'CONFIRMED')                                 AS confirmed,
+      COUNT(t.id) FILTER (WHERE t.status = 'PENDING')                                   AS pending,
+      COUNT(t.id) FILTER (WHERE t.status = 'CONFIRMED' AND t."checkedInAt" IS NOT NULL) AS checkins,
+      COALESCE(SUM(t."priceCents") FILTER (WHERE t.status = 'CONFIRMED'), 0)            AS revenue_cents,
+      COUNT(t.id) FILTER (WHERE t.status = 'REFUNDED')                                  AS refunded
+    FROM "Event" e LEFT JOIN "Ticket" t ON t."eventId" = e.id
+    WHERE e.id = ${eventId}
+    GROUP BY e.id`
+  if (!row) notFound()
   const confirmed = Number(row.confirmed)
   const pending = Number(row.pending)
   return {
     confirmed,
     pending,
     checkins: Number(row.checkins),
-    available: event.status === 'CANCELLED' ? 0 : Math.max(0, event.capacity - confirmed - pending),
+    available: row.status === 'CANCELLED' ? 0 : Math.max(0, row.capacity - confirmed - pending),
     revenueCents: Number(row.revenue_cents),
     refunded: Number(row.refunded),
   }
@@ -42,5 +50,5 @@ export async function computeEventDashboard(event: Pick<Event, 'id' | 'capacity'
 /** Painel do evento: só o organizador proprietário (outro organizador recebe `notFound()`). */
 export async function getEventDashboard(user: EventUser, eventId: string): Promise<EventDashboard> {
   const event = await getOwnedEvent(eventId, user)
-  return computeEventDashboard(event)
+  return computeEventDashboard(event.id)
 }
