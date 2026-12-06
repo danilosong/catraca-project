@@ -14,6 +14,9 @@ export function workerPoolConfig(databaseUrl) {
   return { connectionString: url.toString(), max: 3, ...(schema ? { options: `-c search_path=${schema}` } : {}) }
 }
 
+/** Falhas toleradas por job antes de desistir dele. */
+export const MAX_ATTEMPTS = 5
+
 const NEW_STATUS = { APPROVE: 'CONFIRMED', DECLINE: 'DECLINED' }
 
 /**
@@ -21,9 +24,11 @@ const NEW_STATUS = { APPROVE: 'CONFIRMED', DECLINE: 'DECLINED' }
  * Ordem de locks: job (SKIP LOCKED) -> evento -> ingresso, a mesma de withEventLock (evento antes de ingressos).
  * A transição é condicional (`status = 'PENDING'`): resposta para ingresso que já não está pendente
  * (cancelado, estornado...) não altera nada; o job é marcado como processado de qualquer forma.
+ * Em erro, devolve `{ failed: true, ... }` (ver o catch) em vez de lançar, para a fila seguir andando.
  */
 export async function processNextJob(pool) {
   const client = await pool.connect()
+  let current = null
   try {
     await client.query('BEGIN')
     const { rows } = await client.query(
@@ -36,6 +41,7 @@ export async function processNextJob(pool) {
       return null
     }
     const job = rows[0]
+    current = job
     await client.query(
       `SELECT e.id FROM "Event" e JOIN "Ticket" t ON t."eventId" = e.id WHERE t.id = $1 FOR UPDATE OF e`,
       [job.ticketId],
@@ -49,7 +55,20 @@ export async function processNextJob(pool) {
     return { id: job.id, ticketId: job.ticketId, outcome: job.outcome, applied: upd.rowCount === 1 }
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {})
-    throw e
+    if (!current) throw e
+    // Job "envenenado": a transição foi desfeita; a falha é registrada em statement separado, com backoff curto,
+    // para que o job mais antigo não trave a fila. Após MAX_ATTEMPTS o job é dado como falho (processedAt) e pulado.
+    const failed = await client.query(
+      `UPDATE "PaymentJob"
+       SET attempts = attempts + 1,
+           "dueAt" = now() + (LEAST(attempts + 1, 5) * interval '1 second'),
+           "processedAt" = CASE WHEN attempts + 1 >= $2 THEN now() ELSE NULL END
+       WHERE id = $1 AND "processedAt" IS NULL
+       RETURNING attempts, "processedAt"`,
+      [current.id, MAX_ATTEMPTS],
+    )
+    const row = failed.rows[0]
+    return { id: current.id, ticketId: current.ticketId, outcome: current.outcome, applied: false, failed: true, gaveUp: !!row?.processedAt, error: e.message }
   } finally {
     client.release()
   }

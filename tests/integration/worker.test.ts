@@ -1,10 +1,10 @@
 import pg from 'pg'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/server/db'
 import { getAvailability, purchaseTicket } from '@/server/tickets'
 import { assertSafeTestDatabaseUrl } from '../../src/server/default-db-url'
 import { runSeed } from '../../prisma/seed-lib'
-import { beat, processDueJobs, processNextJob } from '../../scripts/worker-core.mjs'
+import { MAX_ATTEMPTS, beat, processDueJobs, processNextJob } from '../../scripts/worker-core.mjs'
 
 const DAY = 24 * 3600 * 1000
 let ORG: { id: string }
@@ -116,5 +116,41 @@ describe('worker do gateway', () => {
     await beat(poolA)
     const second = await prisma.workerHeartbeat.findUniqueOrThrow({ where: { name: 'gateway' } })
     expect(second.beatAt.getTime()).toBeGreaterThan(first.beatAt.getTime())
+  })
+  describe('job envenenado', () => {
+    async function envenenar(ticketId: string) {
+      await poolA.query(`CREATE OR REPLACE FUNCTION f03_poison() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'envenenado'; END $$`)
+      await poolA.query(`CREATE TRIGGER f03_poison BEFORE UPDATE ON "Ticket" FOR EACH ROW WHEN (OLD.id = '${ticketId}') EXECUTE FUNCTION f03_poison()`)
+    }
+    afterEach(async () => {
+      await poolA.query(`DROP TRIGGER IF EXISTS f03_poison ON "Ticket"`)
+      await poolA.query(`DROP FUNCTION IF EXISTS f03_poison()`)
+    })
+
+    it('falha repetida do job mais antigo não impede o próximo; o envenenado é adiado e depois abandonado', async () => {
+      const ev = await mkEvent()
+      const ruim = await buy(ev.id, '0001')
+      const bom = await buy(ev.id, '0001')
+      await prisma.paymentJob.update({ where: { ticketId: ruim.ticketId }, data: { dueAt: new Date(Date.now() - 60_000) } }) // o mais antigo
+      await envenenar(ruim.ticketId)
+
+      const done = await processDueJobs(poolA)
+      expect(done.map((j) => [j.ticketId, !!j.failed])).toEqual([[ruim.ticketId, true], [bom.ticketId, false]])
+      expect(await status(bom.ticketId)).toBe('CONFIRMED')
+      expect(await status(ruim.ticketId)).toBe('PENDING')
+      const job = await prisma.paymentJob.findUniqueOrThrow({ where: { ticketId: ruim.ticketId } })
+      expect(job.attempts).toBe(1)
+      expect(job.processedAt).toBeNull()
+      expect(job.dueAt.getTime()).toBeGreaterThan(Date.now()) // backoff: não é pego de novo de imediato
+      expect(await processDueJobs(poolA)).toHaveLength(0)
+
+      // Última tentativa tolerada: o job é abandonado (processedAt) e a fila segue.
+      await prisma.paymentJob.update({ where: { ticketId: ruim.ticketId }, data: { attempts: MAX_ATTEMPTS - 1, dueAt: new Date(Date.now() - 1) } })
+      const last = await processDueJobs(poolA)
+      expect(last).toHaveLength(1)
+      expect(last[0]).toMatchObject({ failed: true, gaveUp: true })
+      expect((await prisma.paymentJob.findUniqueOrThrow({ where: { ticketId: ruim.ticketId } })).processedAt).not.toBeNull()
+      expect(await processDueJobs(poolA)).toHaveLength(0)
+    })
   })
 })

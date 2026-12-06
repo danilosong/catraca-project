@@ -25,7 +25,10 @@ async function main() {
         lastBeat = Date.now()
       }
       const jobs = await processDueJobs(pool)
-      for (const j of jobs) console.log(`[worker] ingresso ${j.ticketId}: ${j.outcome}${j.applied ? '' : ' (ignorado: não estava pendente)'}`)
+      for (const j of jobs) {
+        if (j.failed) console.error(`[worker] ingresso ${j.ticketId}: falha (${j.error})${j.gaveUp ? '; job abandonado' : '; nova tentativa em breve'}`)
+        else console.log(`[worker] ingresso ${j.ticketId}: ${j.outcome}${j.applied ? '' : ' (ignorado: não estava pendente)'}`)
+      }
     } catch (e) {
       console.error('[worker] erro:', e.message)
       await sleep(1000)
