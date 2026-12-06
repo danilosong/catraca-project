@@ -6,7 +6,7 @@ import { requireRole } from '@/server/auth/guards'
 import { EventNotAvailableError, InvalidCardError, SoldOutError } from './errors'
 import { purchaseTicket } from './service'
 
-export type PurchaseFormState = { message?: string; soldOut?: boolean; cardError?: string } | null
+export type PurchaseFormState = { message?: string; soldOut?: boolean; cardError?: string; cardNumber?: string } | null
 
 /**
  * Compra pela vitrine. O comprador vem da sessão (nunca do formulário); visitante vai para o login
@@ -18,12 +18,12 @@ export async function purchaseAction(eventId: string, _prev: PurchaseFormState, 
   try {
     await purchaseTicket({ eventId, channel: 'STOREFRONT', userId: user.id, buyerEmail: user.email, cardNumber })
   } catch (e) {
-    if (e instanceof InvalidCardError) return { cardError: e.message }
+    if (e instanceof InvalidCardError) return { cardError: e.message, cardNumber }
     if (e instanceof SoldOutError) {
       revalidatePath(`/eventos/${eventId}`)
       return { soldOut: true, message: e.message }
     }
-    if (e instanceof EventNotAvailableError) return { message: e.message }
+    if (e instanceof EventNotAvailableError) return { message: e.message, cardNumber }
     throw e
   }
   revalidatePath(`/eventos/${eventId}`)

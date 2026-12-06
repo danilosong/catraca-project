@@ -128,6 +128,7 @@ test('cartão com 15 dígitos é rejeitado e nenhum ingresso é criado', async (
   const p = await novoParticipante(browser)
   await comprar(p.page, id, '400000000000001')
   await expect(p.page.getByText('Cartão inválido')).toBeVisible()
+  await expect(p.page.getByLabel('Número do cartão')).toHaveValue('400000000000001') // o valor digitado é mantido
   await expect(p.page).toHaveURL(new RegExp(`/eventos/${id}$`))
   await p.page.goto('/meus-ingressos')
   await expect(p.page.getByText(nome)).toHaveCount(0)

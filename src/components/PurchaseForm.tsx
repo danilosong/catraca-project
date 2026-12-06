@@ -13,7 +13,7 @@ export function PurchaseForm({ action }: { action: Action }) {
       {state?.message ? <p role="alert">{state.message}</p> : null}
       <p>
         <label htmlFor="cardNumber">Número do cartão</label>
-        <input id="cardNumber" name="cardNumber" inputMode="numeric" autoComplete="off" aria-invalid={!!state?.cardError} />
+        <input id="cardNumber" name="cardNumber" inputMode="numeric" autoComplete="off" defaultValue={state?.cardNumber ?? ''} aria-invalid={!!state?.cardError} />
         {state?.cardError ? <span role="alert"> {state.cardError}</span> : null}
       </p>
       <button type="submit" disabled={pending}>Comprar ingresso</button>
