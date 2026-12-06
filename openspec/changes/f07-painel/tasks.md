@@ -9,7 +9,7 @@
 
 ## 2. Fechamento da entrega
 
-- [ ] 2.1 Implementar `scripts/official-flow.mjs` e `scripts/check-artifacts.mjs` (D4); verificar que os dois passam na main
+- [x] 2.1 Implementar `scripts/official-flow.mjs` e `scripts/check-artifacts.mjs` (D4); verificar que os dois passam na main
 - [x] 2.2 Completar o README: pré-requisitos, comandos, endereços, credenciais, chave de parceiro, mapa do PRD e dos artefatos, links dos PRs paralelos e justificativas de stack, concorrência, gateway assíncrono e isolamento do avaliador; verificar com `check-artifacts.mjs`
 - [x] 2.3 Escrever `docs/contracts/F07.md` mapeando AC-07.1 a AC-07.4, CX-11 a CX-14 e CX-19; verificar que todos estão mapeados
 - [ ] 2.4 Executar os 18 passos do roteiro oficial em clone limpo da main e registrar a evidência; verificar que todos passam e que `docs/tracking.md` mostra F01 a F07 concluídas com relatórios existentes
