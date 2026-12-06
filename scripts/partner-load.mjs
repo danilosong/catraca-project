@@ -7,8 +7,7 @@ import { pathToFileURL } from 'node:url'
 export function parseArgs(argv) {
   const out = {}
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i].startsWith('--')) out[argv[i].slice(2)] = argv[i + 1]
-    i++
+    if (argv[i].startsWith('--')) out[argv[i].slice(2)] = argv[++i]
   }
   return out
 }
@@ -26,9 +25,12 @@ export async function runLoad({ base, key, event, n, card, expectOk, expectConfl
   const results = await Promise.all(Array.from({ length: n }, (_, i) => one(i)))
   const byStatus = {}
   for (const r of results) byStatus[r.status] = (byStatus[r.status] ?? 0) + 1
-  const accepted = results.filter((r) => r.status === 202).map((r) => r.body.ticketId)
+  const accepted = results.filter((r) => r.status === 202).map((r) => r.body?.ticketId)
+  const acceptedOk = accepted.every((id) => typeof id === 'string' && id.length > 0)
   const soldOutOk = results.filter((r) => r.status === 409).every((r) => r.body?.error === 'sold_out')
-  const ok = (byStatus[202] ?? 0) === expectOk && (byStatus[409] ?? 0) === expectConflict && soldOutOk && Object.keys(byStatus).length === 2
+  const onlyKnown = results.every((r) => r.status === 202 || r.status === 409)
+  const ok =
+    onlyKnown && acceptedOk && soldOutOk && (byStatus[202] ?? 0) === expectOk && (byStatus[409] ?? 0) === expectConflict
   return { byStatus, accepted, ok }
 }
 
