@@ -5,7 +5,6 @@
 //   --skip-gates  pula só a execução dos gates dentro do passo 17 (derrubada, nova subida e seed continuam).
 // Respeita WEB_PORT, DB_PORT, E2E_PORT e COMPOSE_PROJECT_NAME. Código ≠ 0 se algum passo falhar.
 import { spawnSync } from 'node:child_process'
-import { chromium } from '@playwright/test'
 import { DB_PORT, E2E_PORT, ROOT, WEB_PORT, portOpen, run, sleep } from './lib.mjs'
 import { runLoad } from './partner-load.mjs'
 
@@ -61,8 +60,16 @@ async function ate(ms, desc, fn, intervalo = 500) {
 
 // ---- UI -------------------------------------------------------------------------------------------------------
 let browser
+// Importação tardia: num clone limpo o `npm run up` do passo 1 é quem instala as dependências (npm ci).
+async function abrirNavegador() {
+  if (browser) return browser
+  assert(run('npx', ['playwright', 'install', 'chromium']) === 0, 'não foi possível instalar o Chromium do Playwright')
+  const { chromium } = await import('@playwright/test')
+  browser = await chromium.launch()
+  return browser
+}
 async function sessao() {
-  const context = await browser.newContext({ baseURL: BASE })
+  const context = await (await abrirNavegador()).newContext({ baseURL: BASE })
   const page = await context.newPage()
   page.setDefaultTimeout(15_000)
   return { context, page }
@@ -410,8 +417,6 @@ passo(18, 'Artefatos: PRD, contratos, relatórios, tracking, AGENTS.md e PRs (ch
 // ---- Execução -------------------------------------------------------------------------------------------------
 async function main() {
   console.log(`Roteiro oficial contra ${BASE} (API ${BASE}/api/partner)\n`)
-  assert(run('npx', ['playwright', 'install', 'chromium']) === 0, 'não foi possível instalar o Chromium do Playwright')
-  browser = await chromium.launch()
   const resultados = []
   let falhou = false
   for (const p of passos) {
@@ -428,7 +433,7 @@ async function main() {
       break
     }
   }
-  await browser.close().catch(() => {})
+  await browser?.close().catch(() => {})
   console.log('\n=== Resumo do roteiro oficial ===')
   for (const r of resultados) console.log(`  passo ${String(r.n).padStart(2)}  ${r.ok ? 'OK    ' : 'FALHOU'}`)
   console.log(falhou || resultados.length < passos.length ? '\nROTEIRO: FALHOU' : '\nROTEIRO: OK (18/18)')
