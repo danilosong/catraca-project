@@ -111,13 +111,13 @@ export async function getTicket(ticketId: string): Promise<TicketView | null> {
   return { ticketId: t.id, code: t.code, eventId: t.eventId, status: toApiStatus(t.status), checkedIn: t.checkedInAt !== null }
 }
 
-export type UserTicket = Prisma.TicketGetPayload<{ include: { event: { select: { id: true; name: true; startsAt: true; venue: true } } } }>
+export type UserTicket = Prisma.TicketGetPayload<{ include: { event: { select: { id: true; name: true; startsAt: true; venue: true; status: true } } } }>
 
 /** "Meus ingressos": só compras STOREFRONT da conta informada (mais recentes primeiro). */
 export function listUserTickets(userId: string): Promise<UserTicket[]> {
   return prisma.ticket.findMany({
     where: { userId, channel: 'STOREFRONT' },
-    include: { event: { select: { id: true, name: true, startsAt: true, venue: true } } },
+    include: { event: { select: { id: true, name: true, startsAt: true, venue: true, status: true } } },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   })
 }
