@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { CheckInPanel } from '@/components/gestao/CheckInPanel'
 import { EventActions } from '@/components/gestao/EventActions'
 import { EventSummary } from '@/components/gestao/EventSummary'
 import { requireRole } from '@/server/auth/guards'
@@ -27,7 +28,8 @@ export default async function EventHubPage({
       {erro === 'cancelar' ? <p role="alert">Não foi possível cancelar o evento. Só é possível cancelar um evento publicado.</p> : null}
       <EventSummary event={event} />
       <EventActions event={event} />
-      {/* F03–F07: acrescente aqui uma seção por feature (ingressos, check-in, painel). */}
+      <CheckInPanel event={event} />
+      {/* F07: acrescente aqui a seção do painel. */}
     </main>
   )
 }
