@@ -6,11 +6,11 @@
 
 ## 2. Interface
 
-- [ ] 2.1 Implementar `<CheckInPanel>` na página-hub (D3), com substituição por "Evento cancelado"; verificar por E2E a sequência C1, C1, C2, `ZZZZZZZZ` do passo 10 do roteiro (CX-09)
-- [ ] 2.2 Escrever E2E de CX-08 (B não acessa nem registra), CX-10 (evento cancelado mostra "Evento cancelado") e código de E2E de outro organizador resultando em inválido
-- [ ] 2.3 Escrever E2E de CX-18: ingresso da API confirmado, check-in liberado e consulta do parceiro com `confirmed` e `checkedIn: true`
+- [x] 2.1 Implementar `<CheckInPanel>` na página-hub (D3), com substituição por "Evento cancelado"; verificar por E2E a sequência C1, C1, C2, `ZZZZZZZZ` do passo 10 do roteiro (CX-09)
+- [x] 2.2 Escrever E2E de CX-08 (B não acessa nem registra), CX-10 (evento cancelado mostra "Evento cancelado") e código de E2E de outro organizador resultando em inválido
+- [x] 2.3 Escrever E2E de CX-18: ingresso da API confirmado, check-in liberado e consulta do parceiro com `confirmed` e `checkedIn: true`
 
 ## 3. Contrato e tracking
 
-- [ ] 3.1 Escrever `docs/contracts/F06.md` mapeando AC-06.1 a AC-06.3, CX-08, CX-09, CX-10 e CX-18; verificar que todos estão mapeados
-- [ ] 3.2 Atualizar `docs/tracking.md` e o README; verificar `npm run gates` com código 0
+- [x] 3.1 Escrever `docs/contracts/F06.md` mapeando AC-06.1 a AC-06.3, CX-08, CX-09, CX-10 e CX-18; verificar que todos estão mapeados
+- [x] 3.2 Atualizar `docs/tracking.md` e o README; verificar `npm run gates` com código 0
