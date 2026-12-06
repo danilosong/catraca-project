@@ -1,0 +1,106 @@
+// Utilitários compartilhados por up.mjs e down.mjs (apenas built-ins do Node).
+import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import net from 'node:net'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+export const RUN_DIR = join(ROOT, '.run')
+export const PID_FILE = join(RUN_DIR, 'web.pid')
+export const LOG_FILE = join(RUN_DIR, 'web.log')
+
+export const WEB_PORT = Number(process.env.WEB_PORT || 3000)
+export const DB_PORT = Number(process.env.DB_PORT || 5432)
+export const DATABASE_URL =
+  process.env.DATABASE_URL || `postgresql://catraca:catraca@localhost:${DB_PORT}/catraca`
+
+export const childEnv = () => ({
+  ...process.env,
+  WEB_PORT: String(WEB_PORT),
+  DB_PORT: String(DB_PORT),
+  DATABASE_URL,
+})
+
+export function run(cmd, args, opts = {}) {
+  const r = spawnSync(cmd, args, { cwd: ROOT, stdio: 'inherit', env: childEnv(), ...opts })
+  if (r.error) throw r.error
+  return r.status ?? 1
+}
+
+export function runOrDie(cmd, args, opts) {
+  const code = run(cmd, args, opts)
+  if (code !== 0) {
+    console.error(`\n[erro] "${cmd} ${args.join(' ')}" terminou com código ${code}`)
+    process.exit(code)
+  }
+}
+
+/** true se algo aceita conexão TCP na porta (localhost). */
+export function portOpen(port, timeoutMs = 1000) {
+  return new Promise((resolve) => {
+    const sock = net.connect({ port, host: '127.0.0.1' })
+    const done = (v) => {
+      sock.destroy()
+      resolve(v)
+    }
+    sock.setTimeout(timeoutMs)
+    sock.once('connect', () => done(true))
+    sock.once('timeout', () => done(false))
+    sock.once('error', () => done(false))
+  })
+}
+
+export function readPid() {
+  if (!existsSync(PID_FILE)) return null
+  const n = Number(readFileSync(PID_FILE, 'utf8').trim())
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
+export function pidAlive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (e) {
+    return e.code === 'EPERM'
+  }
+}
+
+/** PIDs escutando na porta (via lsof, ou ss como alternativa). Pode retornar [] se nenhum utilitário existir. */
+export function pidsListeningOn(port) {
+  const lsof = spawnSync('lsof', ['-t', `-iTCP:${port}`, '-sTCP:LISTEN'], { encoding: 'utf8' })
+  if (!lsof.error && lsof.stdout) {
+    return lsof.stdout.split('\n').map(Number).filter((n) => n > 0)
+  }
+  const ss = spawnSync('ss', ['-ltnpH', `sport = :${port}`], { encoding: 'utf8' })
+  if (!ss.error && ss.stdout) {
+    return [...ss.stdout.matchAll(/pid=(\d+)/g)].map((m) => Number(m[1]))
+  }
+  return []
+}
+
+export function commandLine(pid) {
+  const r = spawnSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' })
+  return (r.stdout || '').trim()
+}
+
+/** O processo pertence a este projeto (cwd ou linha de comando referencia ROOT / next start)? */
+export function isProjectProcess(pid) {
+  const cmd = commandLine(pid)
+  if (cmd.includes(ROOT)) return true
+  const cwd = spawnSync('readlink', [`/proc/${pid}/cwd`], { encoding: 'utf8' }).stdout?.trim()
+  if (cwd && (cwd === ROOT || cwd.startsWith(ROOT + '/'))) return true
+  const lsofCwd = spawnSync('lsof', ['-a', '-p', String(pid), '-d', 'cwd', '-Fn'], { encoding: 'utf8' }).stdout || ''
+  return lsofCwd.split('\n').some((l) => l.startsWith('n') && (l.slice(1) === ROOT || l.slice(1).startsWith(ROOT + '/')))
+}
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+export async function healthOk(port = WEB_PORT) {
+  try {
+    const res = await fetch(`http://localhost:${port}/api/health`, { signal: AbortSignal.timeout(3000) })
+    return res.status === 200
+  } catch {
+    return false
+  }
+}

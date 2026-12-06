@@ -1,0 +1,85 @@
+# Catraca
+
+Plataforma local para venda de ingressos de pequenos eventos. Visitantes encontram eventos, participantes compram ingressos, organizadores gerenciam vendas e entrada, e parceiros vendem pela API. Os dois canais compartilham a mesma lotação e o mesmo ciclo de vida dos ingressos. O requisito completo está em [`docs/PRD_Catraca.md`](docs/PRD_Catraca.md).
+
+Estado atual: **F01 (ambiente e acesso)** — ambiente local, seed, cadastro/login/logout, papéis e gates. As demais features estão em `docs/tracking.md`.
+
+## Pré-requisitos
+
+- Linux ou macOS (no Windows, use WSL)
+- Docker com `docker compose`
+- Git
+- Node.js LTS ≥ 20.9
+
+Nada mais precisa ser instalado: o banco roda em container e não é necessário criar `.env`.
+
+## Comandos
+
+```bash
+npm run up      # sobe banco, migrações, seed, build e web (idempotente)
+npm run down    # derruba web e containers e confere que as portas ficaram livres
+npm run gates   # lint, typecheck, vitest (unit + integração) e Playwright (E2E)
+```
+
+O primeiro `npm run gates` baixa o Chromium do Playwright (~150 MB, requer internet); nas execuções seguintes a etapa é instantânea. Para instalar antes: `npx playwright install chromium`.
+Os gates não derrubam um ambiente que já estava ativo por `npm run up`; o E2E usa a porta 3100 e um build separado (`.next-gates`).
+
+## Endereços, portas e variáveis
+
+| O quê | Valor |
+|---|---|
+| Web | http://localhost:3000 |
+| API | http://localhost:3000/api (saúde: http://localhost:3000/api/health → `{"status":"ok","db":"ok"}`) |
+| PostgreSQL | `localhost:5432` (usuário, senha e banco `catraca`) |
+| E2E (somente gates) | http://localhost:3100 |
+
+Variáveis opcionais (padrões em `.env.example`): `WEB_PORT` (3000), `DB_PORT` (5432), `DATABASE_URL`, `APP_URL`, `SESSION_SECRET`, `PARTNER_API_KEY`. Exemplo: `WEB_PORT=3001 npm run up`. Se uma porta estiver ocupada, `up` falha com mensagem clara.
+
+## Credenciais de seed
+
+Senha de todas as contas: `catraca123`.
+
+| Papel | E-mail |
+|---|---|
+| Organizador A | `organizador.a@catraca.local` |
+| Organizador B | `organizador.b@catraca.local` |
+| Participante | `participante@catraca.local` |
+
+Chave de parceiro de teste (cabeçalho `X-Api-Key` da API de parceiros, F05): `catraca-partner-test-key`.
+
+O cadastro público (`/cadastro`) pede nome, e-mail e senha (mínimo 8 caracteres) e cria sempre um participante.
+
+## Mapa do PRD e dos artefatos
+
+- PRD: [`docs/PRD_Catraca.md`](docs/PRD_Catraca.md) — critérios de aceite (seção 4) e roteiro de validação (seção 10).
+- Regras para agentes e mapa completo de artefatos: [`AGENTS.md`](AGENTS.md).
+- Specs e planos por feature: `openspec/changes/` (arquivadas em `openspec/changes/archive/`; specs vigentes em `openspec/specs/`).
+- Contratos: `docs/contracts/` · Relatórios de avaliação: `docs/reports/` · Handoffs: `docs/handoff/` · Estado: [`docs/tracking.md`](docs/tracking.md).
+
+## Stack e decisões
+
+Next.js (App Router, TypeScript) full-stack + Prisma 7 + PostgreSQL 16 em container.
+
+- **Um processo só** para web e API (Server Components/Actions e Route Handlers): menos peças para subir, um único contrato e testes E2E contra o mesmo processo avaliado.
+- **PostgreSQL em Docker** garante transações e restrições reais para as features de concorrência; o app roda com Node no host, o que torna o `up` rápido.
+- **Sessões em banco** com cookie opaco `catraca_session` (HttpOnly, SameSite=Lax), invalidadas no logout; senhas com bcrypt.
+- **Autorização em duas camadas**: `proxy.ts` filtra ausência de sessão e os guards (`requireRole`) no servidor são a barreira real.
+- Scripts de orquestração em Node (`scripts/*.mjs`) para funcionar igual em Linux e macOS sem dependências extras.
+
+Detalhes e alternativas descartadas: `openspec/changes/f01-ambiente-e-acesso/design.md`.
+
+## PRs paralelos (F04 e F05)
+
+_A preencher na feature F05 (com os links dos PRs mergeados e a prova de sobreposição de commits)._
+
+## Controle de concorrência
+
+_A preencher na feature F03._
+
+## Gateway de pagamento assíncrono
+
+_A preencher na feature F03._
+
+## Isolamento do avaliador
+
+A avaliação de cada feature é feita por um agente diferente do implementador, em sessão separada ou como subagente novo **com contexto vazio**. O avaliador recebe apenas o contrato da feature (`docs/contracts/`), o ambiente (os comandos acima) e o commit a avaliar; não vê o histórico da implementação. O resultado vai para um relatório novo e imutável em `docs/reports/`.

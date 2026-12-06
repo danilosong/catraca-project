@@ -1,0 +1,12 @@
+node_modules
+.next
+.next-gates
+.env
+.env*.local
+.run/
+src/generated/
+coverage
+playwright-report
+test-results
+next-env.d.ts
+*.tsbuildinfo
