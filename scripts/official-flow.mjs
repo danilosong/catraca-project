@@ -28,7 +28,7 @@ const emDias = (dias) => {
   const d = new Date(Date.now() + dias * 24 * 3600 * 1000)
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T12:00`
 }
-const brl = (reais) => `R$ ${reais},00`
+const brl = (reais) => `R$ ${reais},00`
 const norm = (s) => s.replace(/\s/g, ' ')
 
 async function api(method, path, { key = KEY, body } = {}) {
