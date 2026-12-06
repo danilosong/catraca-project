@@ -23,7 +23,13 @@ async function terminate(pid) {
 
 async function main() {
   const pid = readPid()
-  if (pid) await terminate(pid)
+  if (pid) {
+    if (pidAlive(pid) && !isProjectProcess(pid)) {
+      console.warn(`[aviso] PID ${pid} de .run/web.pid não pertence ao projeto (PID reutilizado?); não será encerrado.`)
+    } else {
+      await terminate(pid)
+    }
+  }
   if (existsSync(PID_FILE)) unlinkSync(PID_FILE)
 
   // Fallback: qualquer processo do projeto ainda escutando na porta web.

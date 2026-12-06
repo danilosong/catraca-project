@@ -1,7 +1,8 @@
 // npm run gates — lint → typecheck → banco → migrate/seed → vitest → build → playwright.
 // Para no primeiro erro (código ≠ 0). Não derruba ambiente que já estava ativo (npm run up).
 import { spawnSync } from 'node:child_process'
-import { ROOT, WEB_PORT, childEnv, portOpen, readPid, pidAlive, run } from './lib.mjs'
+import { rmSync } from 'node:fs'
+import { E2E_PORT, ROOT, WEB_PORT, childEnv, portOpen, readPid, pidAlive, run } from './lib.mjs'
 
 const GATES_DIST = '.next-gates'
 const results = []
@@ -46,7 +47,11 @@ async function main() {
   let exitCode = 0
   try {
     await step('lint', () => run('npm', ['run', '--silent', 'lint']))
-    await step('typecheck', () => run('npm', ['run', '--silent', 'typecheck']))
+    await step('typecheck', () => {
+      // Tipos de rotas gerados por builds anteriores podem referenciar páginas removidas.
+      for (const d of ['types', 'dev/types']) rmSync(`${ROOT}/${GATES_DIST}/${d}`, { recursive: true, force: true })
+      return run('npm', ['run', '--silent', 'typecheck'])
+    })
     await step('banco (docker compose)', () => {
       const wasRunning = composeDbRunning()
       const code = run('docker', ['compose', 'up', '-d', '--wait', 'db'])
@@ -64,7 +69,13 @@ async function main() {
       if (code !== 0) console.error('[erro] Falha ao instalar o Chromium do Playwright. Rode manualmente: npx playwright install chromium (sem --with-deps; se faltarem bibliotecas do sistema, instale-as com o gerenciador de pacotes).')
       return code
     })
-    await step('playwright (E2E)', () => run('npx', ['playwright', 'test'], { env }))
+    await step('playwright (E2E)', async () => {
+      if (await portOpen(E2E_PORT)) {
+        console.error(`[erro] A porta E2E ${E2E_PORT} já está em uso. Libere-a ou defina outra, ex.: E2E_PORT=3101 npm run gates`)
+        return 1
+      }
+      return run('npx', ['playwright', 'test'], { env })
+    })
   } catch (e) {
     exitCode = e.exitCode ?? 1
   }

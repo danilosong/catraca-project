@@ -1,7 +1,8 @@
 import { execSync } from 'node:child_process'
 import pg from 'pg'
+import { testDatabaseUrl } from '../../src/server/default-db-url'
 
-const TEST_URL = process.env.TEST_DATABASE_URL ?? 'postgresql://catraca:catraca@localhost:5432/catraca?schema=test'
+const TEST_URL = testDatabaseUrl()
 
 // Recria o schema `test` (isolado do schema `public` usado pelo app) e aplica as migrações.
 export default async function setup() {

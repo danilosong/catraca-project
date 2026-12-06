@@ -1,4 +1,4 @@
-name: catraca
+name: ${COMPOSE_PROJECT_NAME:-catraca}
 services:
   db:
     image: postgres:16-alpine

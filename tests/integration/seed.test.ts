@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createPrisma } from '@/server/db'
 import { verifyPassword } from '@/server/auth/password'
-import { PARTNER_KEY, SEED_PASSWORD, SEED_USERS, runSeed, sha256 } from '../../prisma/seed-lib'
+import { partnerKey, SEED_PASSWORD, SEED_USERS, runSeed, sha256 } from '../../prisma/seed-lib'
 
 const prisma = createPrisma(process.env.DATABASE_URL)
 
@@ -47,7 +47,7 @@ describe('seed', () => {
       expect(user.role).toBe(u.role)
       expect(await verifyPassword(SEED_PASSWORD, user.passwordHash)).toBe(true)
     }
-    const key = await prisma.partnerApiKey.findUniqueOrThrow({ where: { keyHash: sha256(PARTNER_KEY) } })
+    const key = await prisma.partnerApiKey.findUniqueOrThrow({ where: { keyHash: sha256(partnerKey()) } })
     expect(key.active).toBe(true)
   })
 

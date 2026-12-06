@@ -31,9 +31,11 @@ Os gates não derrubam um ambiente que já estava ativo por `npm run up`; o E2E 
 | Web | http://localhost:3000 |
 | API | http://localhost:3000/api (saúde: http://localhost:3000/api/health → `{"status":"ok","db":"ok"}`) |
 | PostgreSQL | `localhost:5432` (usuário, senha e banco `catraca`) |
-| E2E (somente gates) | http://localhost:3100 |
+| E2E (somente gates) | http://localhost:3100 (`E2E_PORT`) |
 
 Variáveis opcionais (padrões em `.env.example`): `WEB_PORT` (3000), `DB_PORT` (5432), `DATABASE_URL`, `APP_URL`, `SESSION_SECRET`, `PARTNER_API_KEY`, `APP_TIMEZONE` (fuso das datas de eventos, padrão `America/Sao_Paulo`). Exemplo: `WEB_PORT=3001 npm run up`. Se uma porta estiver ocupada, `up` falha com mensagem clara.
+
+**Worktrees/ambientes paralelos:** cada um deve usar valores próprios de `COMPOSE_PROJECT_NAME` (padrão `catraca`; define containers e volume do Docker), `DB_PORT`, `WEB_PORT` e `E2E_PORT` (padrão 3100, usada só nos gates). Exemplo: `COMPOSE_PROJECT_NAME=catraca-f04 DB_PORT=5433 WEB_PORT=3001 E2E_PORT=3101 npm run gates`. Use as mesmas variáveis em `up` e `down`. Os gates falham com mensagem clara se a porta E2E estiver ocupada.
 
 ## Credenciais de seed
 

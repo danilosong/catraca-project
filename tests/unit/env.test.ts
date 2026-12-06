@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { loadEnv } from '@/server/env'
+import { testDatabaseUrl } from '@/server/default-db-url'
 
 describe('loadEnv', () => {
+  it('deriva DATABASE_URL de DB_PORT', () => {
+    expect(loadEnv({ DB_PORT: '5433' }).DATABASE_URL).toBe('postgresql://catraca:catraca@localhost:5433/catraca')
+  })
+
   it('carrega a configuração sem nenhum .env (apenas padrões)', () => {
     const env = loadEnv({})
     expect(env.DATABASE_URL).toBe('postgresql://catraca:catraca@localhost:5432/catraca')
@@ -24,5 +29,14 @@ describe('loadEnv', () => {
     expect(loadEnv({ SESSION_SECRET: '' }).SESSION_SECRET).toBeTruthy()
     expect(() => loadEnv({ WEB_PORT: 'abc' })).toThrow()
     expect(() => loadEnv({ APP_TIMEZONE: 'Marte/Olympus' })).toThrow()
+  })
+})
+
+describe('testDatabaseUrl', () => {
+  it('usa DATABASE_URL efetiva com schema=test', () => {
+    expect(testDatabaseUrl({})).toBe('postgresql://catraca:catraca@localhost:5432/catraca?schema=test')
+    expect(testDatabaseUrl({ DB_PORT: '5433' })).toBe('postgresql://catraca:catraca@localhost:5433/catraca?schema=test')
+    expect(testDatabaseUrl({ DATABASE_URL: 'postgresql://u:p@h:1/d' })).toBe('postgresql://u:p@h:1/d?schema=test')
+    expect(testDatabaseUrl({ TEST_DATABASE_URL: 'postgresql://z/y?schema=t' })).toBe('postgresql://z/y?schema=t')
   })
 })
