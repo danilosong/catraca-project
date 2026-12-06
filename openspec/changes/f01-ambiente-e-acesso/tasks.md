@@ -46,4 +46,4 @@
 
 ## 8. Verificação integrada
 
-- [ ] 8.1 Em um clone limpo em pasta temporária, executar `npm run up`, login com as três contas de seed, `npm run gates`, `npm run down` (portas e containers livres) e `npm run up` novamente; registrar as saídas como evidência para a avaliação independente de F01
+- [x] 8.1 Em um clone limpo em pasta temporária, executar `npm run up`, login com as três contas de seed, `npm run gates`, `npm run down` (portas e containers livres) e `npm run up` novamente; registrar as saídas como evidência para a avaliação independente de F01
