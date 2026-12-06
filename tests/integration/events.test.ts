@@ -34,6 +34,7 @@ async function isNotFound(p: Promise<unknown>) {
 }
 
 beforeAll(async () => {
+  await prisma.ticket.deleteMany()
   await prisma.event.deleteMany()
   await prisma.session.deleteMany()
   await prisma.user.deleteMany()
@@ -42,6 +43,7 @@ beforeAll(async () => {
   B = await prisma.user.findUniqueOrThrow({ where: { email: 'organizador.b@catraca.local' } })
 })
 afterAll(async () => {
+  await prisma.ticket.deleteMany()
   await prisma.event.deleteMany()
   await prisma.$disconnect()
 })
@@ -131,6 +133,7 @@ describe('edição', () => {
 
 describe('publicação e vitrine', () => {
   it('rascunho fora da vitrine; publicado dentro, ordenado por início; cancelado fora', async () => {
+    await prisma.ticket.deleteMany()
     await prisma.event.deleteMany()
     const tarde = await createEvent(A, input({ name: 'Tarde', startsAt: future(60) }))
     const cedo = await createEvent(B, input({ name: 'Cedo', startsAt: future(20) }))

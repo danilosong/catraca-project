@@ -16,6 +16,7 @@ async function counts() {
 describe('seed', () => {
   beforeAll(async () => {
     await prisma.session.deleteMany()
+    await prisma.ticket.deleteMany()
     await prisma.event.deleteMany()
     await prisma.user.deleteMany()
     await prisma.partnerApiKey.deleteMany()
