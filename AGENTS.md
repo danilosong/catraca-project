@@ -22,7 +22,7 @@ Regras de trabalho para qualquer agente (Codex, Claude Code, Gemini CLI, Cursor)
 | `npm run up` | Sobe o ambiente completo: banco (Docker), migrações, seed, build e web. Idempotente. |
 | `npm run down` | Derruba web e containers do projeto e confere que as portas ficaram livres. Idempotente. |
 | `npm run gates` | Roda lint, typecheck, vitest (unit e integração) e Playwright (E2E, porta 3100 ou `E2E_PORT`); código ≠ 0 em qualquer falha. |
-| `npm run official-flow` | Automatiza os passos 1 a 17 do roteiro oficial (PRD seção 10) contra o ambiente padrão e chama `check-artifacts` como passo 18. Leva alguns minutos; fora dos gates. `--skip-gates` pula só os gates do passo 17. |
+| `npm run official-flow` | Automatiza os passos 1 a 17 do roteiro oficial (PRD seção 10) contra o ambiente padrão e chama `check-artifacts` como passo 18. Leva alguns minutos; fora dos gates. `--skip-gates` pula só os gates do passo 17; o passo 18 usa `check-artifacts --strict`, e `--relaxed` aceita a F07 "em avaliação" (com aviso, sem valer como aceite final). |
 | `npm run check-artifacts` | Confere README, PRD (IDs AC/CX), contratos, relatórios (formato e integridade pelo git), tracking, `AGENTS.md` e PRs paralelos. Aceita a F07 "em avaliação" sem relatório; `-- --strict` exige F01 a F07 concluídas. |
 
 ## Endereços e portas
