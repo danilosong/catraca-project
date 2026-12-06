@@ -1,20 +1,20 @@
 ## 1. Fundação do repositório
 
-- [ ] 1.1 Criar app Next.js (App Router, TypeScript strict) com ESLint e `.gitignore` (inclui `.env`, `.run/`, `.next/`); verificar com `npm run build` sem erros
-- [ ] 1.2 Adicionar `docker-compose.yml` com PostgreSQL 16 (porta `DB_PORT`, padrão 5432, healthcheck) e `.env.example`; verificar com `docker compose up -d --wait db` e status healthy
-- [ ] 1.3 Implementar `src/server/env.ts` com validação zod e padrões de desenvolvimento (D3); verificar com teste unitário que carrega a config sem `.env`
-- [ ] 1.4 Configurar Prisma com modelos `User`, `Session`, `PartnerApiKey` e enum `Role` (D5) e gerar a migração inicial; verificar com `prisma migrate deploy` em banco vazio
-- [ ] 1.5 Criar `GET /api/health` que consulta o banco e retorna `{"status":"ok","db":"ok"}`; verificar com `curl -i http://localhost:3000/api/health` → 200
+- [x] 1.1 Criar app Next.js (App Router, TypeScript strict) com ESLint e `.gitignore` (inclui `.env`, `.run/`, `.next/`); verificar com `npm run build` sem erros
+- [x] 1.2 Adicionar `docker-compose.yml` com PostgreSQL 16 (porta `DB_PORT`, padrão 5432, healthcheck) e `.env.example`; verificar com `docker compose up -d --wait db` e status healthy
+- [x] 1.3 Implementar `src/server/env.ts` com validação zod e padrões de desenvolvimento (D3); verificar com teste unitário que carrega a config sem `.env`
+- [x] 1.4 Configurar Prisma com modelos `User`, `Session`, `PartnerApiKey` e enum `Role` (D5) e gerar a migração inicial; verificar com `prisma migrate deploy` em banco vazio
+- [x] 1.5 Criar `GET /api/health` que consulta o banco e retorna `{"status":"ok","db":"ok"}`; verificar com `curl -i http://localhost:3000/api/health` → 200
 
 ## 2. Seed idempotente
 
-- [ ] 2.1 Implementar `prisma/seed.ts` com `upsert` de organizador A, organizador B, participante e chave de parceiro (D7); verificar rodando a seed e contando 2 organizadores, 1 participante e 1 chave ativa
-- [ ] 2.2 Escrever teste de integração que executa a seed duas vezes e confirma código 0, contagens inalteradas e login válido com as senhas documentadas
+- [x] 2.1 Implementar `prisma/seed.ts` com `upsert` de organizador A, organizador B, participante e chave de parceiro (D7); verificar rodando a seed e contando 2 organizadores, 1 participante e 1 chave ativa
+- [x] 2.2 Escrever teste de integração que executa a seed duas vezes e confirma código 0, contagens inalteradas e login válido com as senhas documentadas
 
 ## 3. Comandos oficiais
 
-- [ ] 3.1 Implementar `scripts/up.mjs` e `npm run up` (D2), incluindo detecção de porta ocupada; verificar em clone limpo que web e `/api/health` respondem 200 sem criar `.env`
-- [ ] 3.2 Implementar `scripts/down.mjs` e `npm run down` (PID + fallback por porta + `docker compose down --remove-orphans`); verificar que as portas 3000 e 5432 recusam conexão, `docker compose ps` vazio e segunda execução sem erro
+- [x] 3.1 Implementar `scripts/up.mjs` e `npm run up` (D2), incluindo detecção de porta ocupada; verificar em clone limpo que web e `/api/health` respondem 200 sem criar `.env`
+- [x] 3.2 Implementar `scripts/down.mjs` e `npm run down` (PID + fallback por porta + `docker compose down --remove-orphans`); verificar que as portas 3000 e 5432 recusam conexão, `docker compose ps` vazio e segunda execução sem erro
 - [ ] 3.3 Verificar o ciclo `up` → `down` → `up` e o login com credenciais de seed após a segunda subida
 
 ## 4. Autenticação e sessão
@@ -29,7 +29,7 @@
 ## 5. Autorização por papel
 
 - [ ] 5.1 Implementar `requireUser()` e `requireRole()` (D6) retornando redirect para login, página `/acesso-negado` ou `403 {"error":"forbidden"}` em rotas; verificar com testes de integração para visitante, participante e organizador
-- [ ] 5.2 Adicionar `middleware.ts` protegendo `/gestao/**` e `/meus-ingressos/**` contra ausência de sessão; verificar redirect para `/entrar?next=…`
+- [ ] 5.2 Adicionar `proxy.ts` (convenção do Next 16 que substitui o middleware) protegendo `/gestao/**` e `/meus-ingressos/**` contra ausência de sessão; verificar redirect para `/entrar?next=…`
 - [ ] 5.3 Criar página `/gestao` placeholder protegida por `requireRole('ORGANIZER')` e `/meus-ingressos` placeholder protegida por `requireRole('PARTICIPANT')`; verificar que o participante recebe acesso negado em `/gestao` sem nenhum dado exposto
 
 ## 6. Gates e testes E2E

@@ -36,7 +36,8 @@ Tabela `Session` (`id` = token aleatório de 32 bytes base64url armazenado como 
 *Alternativas:* JWT stateless (não permite invalidar no logout sem blacklist); NextAuth/Auth.js (overhead de configuração para credenciais simples e adaptadores; menos controle sobre o papel). Lucia está descontinuado.
 Senhas com `bcryptjs` (custo 10) — puro JS, sem binários nativos.
 
-### D5. Modelo de dados inicial (Prisma)
+### D5. Modelo de dados inicial (Prisma 7)
+Prisma 7 com `prisma.config.ts` (schema, migrations, seed `tsx prisma/seed.ts`), generator `prisma-client` com saída em `src/generated/prisma` e client instanciado com o driver adapter `@prisma/adapter-pg`.
 ```
 enum Role { ORGANIZER PARTICIPANT }
 User      { id cuid, name, email unique (sempre lower-case), passwordHash, role, createdAt }
@@ -46,7 +47,7 @@ PartnerApiKey { id cuid, name, keyHash unique, active bool, createdAt }
 IDs são `cuid` (strings, alinhado ao contrato da API de parceiros). E-mail normalizado para minúsculas na escrita garante unicidade case-insensitive.
 
 ### D6. Autorização em duas camadas
-1. `middleware.ts`: para `/gestao/**` e `/meus-ingressos/**`, sem cookie → redirect `/entrar?next=…`. Middleware não consulta o banco (edge), só filtra ausência de sessão.
+1. `proxy.ts` (antigo middleware, renomeado no Next 16): para `/gestao/**` e `/meus-ingressos/**`, sem cookie → redirect `/entrar?next=…`. O proxy não consulta o banco, só filtra ausência de sessão.
 2. `src/server/auth/guards.ts`: `requireRole('ORGANIZER')` chamado no topo de toda página, Server Action e Route Handler da área. Participante autenticado recebe página `/acesso-negado` (páginas) ou `403 {"error":"forbidden"}` (rotas). Esta é a barreira real; F02 adiciona a checagem de propriedade sobre ela.
 
 ### D7. Seed idempotente por `upsert`
@@ -79,7 +80,7 @@ O contrato formal (`docs/contracts/F01.md`) é gerado a partir desta tabela.
 - [Processo `next start` órfão após crash] → `down` mata por PID e, se o PID estiver obsoleto, pela porta; verifica no final.
 - [`next build` deixa o `up` lento (~1 min)] → aceito em troca de paridade com produção; build é reaproveitado se não houver mudanças (`.next` presente e hash de fontes igual).
 - [Testes de integração poluindo dados da seed] → schema Postgres separado (`?schema=test`) resetado no início da suíte.
-- [Middleware só verifica presença de cookie] → toda autorização real fica nos guards server-side; teste cobre participante chamando ação de organizador diretamente.
+- [Proxy só verifica presença de cookie] → toda autorização real fica nos guards server-side; teste cobre participante chamando ação de organizador diretamente.
 
 ## Migration Plan
 
