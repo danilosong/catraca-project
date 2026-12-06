@@ -4,7 +4,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, statSync, writ
 import { join } from 'node:path'
 import {
   DB_PORT, LOG_FILE, PID_FILE, ROOT, RUN_DIR, WEB_PORT, WORKER_LOG_FILE, WORKER_PID_FILE, WORKER_SCRIPT,
-  childEnv, healthOk, workerHealthy, isProjectProcess, pidAlive, pidsListeningOn, portOpen, readPid, run, runOrDie, sleep,
+  childEnv, healthBody, healthOk, workerHealthy, isProjectProcess, pidAlive, pidsListeningOn, portOpen, readPid, run, runOrDie, sleep,
 } from './lib.mjs'
 
 function printInfo() {
@@ -68,14 +68,20 @@ async function waitWorker() {
 }
 
 async function main() {
-  // Já rodando e saudável: no-op (garante apenas que o worker também esteja de pé).
+  // Já rodando e saudável: migra (idempotente) e garante o worker. Se o health não traz o campo `worker`
+  // (build de antes da F03), cai no caminho completo: migração, seed, rebuild e restart da web.
   const pid = readPid()
   if (pid && pidAlive(pid) && (await healthOk())) {
-    ensureWorker()
-    await waitWorker()
-    console.log('Ambiente já está em execução e saudável (nada a fazer).')
-    printInfo()
-    return
+    if ('worker' in ((await healthBody()) ?? {})) {
+      runOrDie('docker', ['compose', 'up', '-d', '--wait', 'db'])
+      runOrDie('npx', ['prisma', 'migrate', 'deploy'])
+      ensureWorker()
+      await waitWorker()
+      console.log('Ambiente já está em execução e saudável (nada a fazer).')
+      printInfo()
+      return
+    }
+    console.log('O build em execução é anterior ao worker do gateway; refazendo build e reiniciando a web.')
   }
 
   if (!existsSync(join(ROOT, 'node_modules'))) runOrDie('npm', ['ci'])
