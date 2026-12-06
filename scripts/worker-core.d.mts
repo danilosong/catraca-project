@@ -1,0 +1,7 @@
+import type { Pool } from 'pg'
+
+export const HEARTBEAT_NAME: string
+export type ProcessedJob = { id: string; ticketId: string; outcome: 'APPROVE' | 'DECLINE'; applied: boolean }
+export function processNextJob(pool: Pool): Promise<ProcessedJob | null>
+export function processDueJobs(pool: Pool, limit?: number): Promise<ProcessedJob[]>
+export function beat(pool: Pool, name?: string): Promise<void>

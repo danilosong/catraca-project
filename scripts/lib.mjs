@@ -9,6 +9,9 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const RUN_DIR = join(ROOT, '.run')
 export const PID_FILE = join(RUN_DIR, 'web.pid')
 export const LOG_FILE = join(RUN_DIR, 'web.log')
+export const WORKER_PID_FILE = join(RUN_DIR, 'worker.pid')
+export const WORKER_LOG_FILE = join(RUN_DIR, 'worker.log')
+export const WORKER_SCRIPT = join(ROOT, 'scripts', 'worker.mjs')
 
 export const WEB_PORT = Number(process.env.WEB_PORT || 3000)
 export const E2E_PORT = Number(process.env.E2E_PORT || 3100)
@@ -53,9 +56,9 @@ export function portOpen(port, timeoutMs = 1000) {
   })
 }
 
-export function readPid() {
-  if (!existsSync(PID_FILE)) return null
-  const n = Number(readFileSync(PID_FILE, 'utf8').trim())
+export function readPid(file = PID_FILE) {
+  if (!existsSync(file)) return null
+  const n = Number(readFileSync(file, 'utf8').trim())
   return Number.isInteger(n) && n > 0 ? n : null
 }
 
@@ -105,4 +108,19 @@ export async function healthOk(port = WEB_PORT) {
   } catch {
     return false
   }
+}
+
+/** Corpo JSON de /api/health (ou null se indisponível). */
+export async function healthBody(port = WEB_PORT) {
+  try {
+    const res = await fetch(`http://localhost:${port}/api/health`, { signal: AbortSignal.timeout(3000) })
+    return res.status === 200 ? await res.json() : null
+  } catch {
+    return null
+  }
+}
+
+/** O worker do gateway está com heartbeat recente segundo /api/health? */
+export async function workerHealthy(port = WEB_PORT) {
+  return (await healthBody(port))?.worker === 'ok'
 }

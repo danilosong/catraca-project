@@ -91,7 +91,7 @@ describe('worker do gateway', () => {
     await prisma.ticket.update({ where: { id: b.ticketId }, data: { status: 'CANCELLED' } })
     await prisma.event.update({ where: { id: ev.id }, data: { status: 'CANCELLED' } })
     const done = await processDueJobs(poolA)
-    expect(done.map((j: { applied: boolean }) => j.applied)).toEqual([false, false])
+    expect(done.map((j) => j.applied)).toEqual([false, false])
     expect(await status(a.ticketId)).toBe('REFUNDED')
     expect(await status(b.ticketId)).toBe('CANCELLED')
     expect((await prisma.paymentJob.findMany()).every((j) => j.processedAt && j.attempts === 1)).toBe(true)
@@ -103,7 +103,7 @@ describe('worker do gateway', () => {
     // "Reinício": nenhum job foi processado antes; dois processos competem pela fila.
     const [x, y] = await Promise.all([processDueJobs(poolA), processDueJobs(poolB)])
     expect(x.length + y.length).toBe(12)
-    expect(new Set([...x, ...y].map((j: { id: string }) => j.id)).size).toBe(12)
+    expect(new Set([...x, ...y].map((j) => j.id)).size).toBe(12)
     expect((await prisma.paymentJob.findMany()).every((j) => j.attempts === 1 && j.processedAt)).toBe(true)
     expect(await processNextJob(poolA)).toBeNull()
     expect(await prisma.ticket.count({ where: { status: 'CONFIRMED' } })).toBe(6)

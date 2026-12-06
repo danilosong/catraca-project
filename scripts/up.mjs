@@ -3,8 +3,8 @@ import { spawn } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  DB_PORT, LOG_FILE, PID_FILE, ROOT, RUN_DIR, WEB_PORT,
-  childEnv, healthOk, isProjectProcess, pidAlive, pidsListeningOn, portOpen, readPid, run, runOrDie, sleep,
+  DB_PORT, LOG_FILE, PID_FILE, ROOT, RUN_DIR, WEB_PORT, WORKER_LOG_FILE, WORKER_PID_FILE, WORKER_SCRIPT,
+  childEnv, healthOk, workerHealthy, isProjectProcess, pidAlive, pidsListeningOn, portOpen, readPid, run, runOrDie, sleep,
 } from './lib.mjs'
 
 function printInfo() {
@@ -44,10 +44,35 @@ function buildIsFresh() {
   return inputs.every((p) => newestMtime(join(ROOT, p)) <= built)
 }
 
+/** Inicia o worker do gateway (PID em .run/worker.pid) se ainda não houver um do projeto em execução. */
+function ensureWorker() {
+  const wpid = readPid(WORKER_PID_FILE)
+  if (wpid && pidAlive(wpid) && isProjectProcess(wpid)) return
+  mkdirSync(RUN_DIR, { recursive: true })
+  const out = openSync(WORKER_LOG_FILE, 'a')
+  const child = spawn(process.execPath, [WORKER_SCRIPT], { cwd: ROOT, env: childEnv(), detached: true, stdio: ['ignore', out, out] })
+  child.unref()
+  closeSync(out)
+  writeFileSync(WORKER_PID_FILE, String(child.pid))
+  console.log(`Worker do gateway iniciado (PID ${child.pid}).`)
+}
+
+async function waitWorker() {
+  const deadline = Date.now() + 30_000
+  while (Date.now() < deadline) {
+    if (await workerHealthy()) return
+    await sleep(500)
+  }
+  console.error(`[erro] O worker do gateway não enviou heartbeat em 30 s. Veja ${WORKER_LOG_FILE}`)
+  process.exit(1)
+}
+
 async function main() {
-  // Já rodando e saudável: no-op.
+  // Já rodando e saudável: no-op (garante apenas que o worker também esteja de pé).
   const pid = readPid()
   if (pid && pidAlive(pid) && (await healthOk())) {
+    ensureWorker()
+    await waitWorker()
     console.log('Ambiente já está em execução e saudável (nada a fazer).')
     printInfo()
     return
@@ -80,8 +105,8 @@ async function main() {
   runOrDie('npx', ['prisma', 'migrate', 'deploy'])
   runOrDie('npx', ['prisma', 'db', 'seed'])
 
-  // Ponto de extensão (F03): iniciar aqui o worker do gateway de pagamentos, com PID em .run/gateway.pid
-  // e finalização correspondente em scripts/down.mjs. Não implementado em F01.
+  // Worker do gateway (F03): PID em .run/worker.pid; encerrado por scripts/down.mjs.
+  ensureWorker()
 
   if (buildIsFresh()) {
     console.log('Build existente está atualizado; pulando "next build".')
@@ -104,6 +129,7 @@ async function main() {
   const deadline = Date.now() + 120_000
   while (Date.now() < deadline) {
     if (await healthOk()) {
+      await waitWorker()
       printInfo()
       return
     }
