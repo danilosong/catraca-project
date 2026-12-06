@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import type { Event } from '@/generated/prisma/client'
 import { prisma } from '@/server/db'
 import { withEventLock } from '@/server/tickets/lock'
+import { EVENT_CANCELLED_EDIT_MESSAGE, EVENT_CANCELLED_PUBLISH_MESSAGE, EventCancelledError, assertNotCancelled } from './errors'
 import { assertCapacityChange, CapacityChangeError } from './capacity'
 import { parseEventInput, type EventFieldErrors, type RawEventInput } from './schema'
 
@@ -44,7 +45,12 @@ export async function createEvent(user: EventUser, input: Partial<RawEventInput>
 
 export async function updateEvent(user: EventUser, id: string, input: Partial<RawEventInput>, now = new Date()): Promise<EventResult> {
   const current = await getOwnedEvent(id, user)
-  if (current.status === 'CANCELLED') return { ok: false, message: 'Evento cancelado não pode ser editado' }
+  try {
+    assertNotCancelled(current, EVENT_CANCELLED_EDIT_MESSAGE)
+  } catch (e) {
+    if (e instanceof EventCancelledError) return { ok: false, message: e.message }
+    throw e
+  }
   const parsed = parseEventInput(input, { now })
   if (!parsed.ok) return { ok: false, fieldErrors: parsed.fieldErrors }
   // Verificação de lotação e gravação sob o mesmo lock do evento: uma compra simultânea não escapa da regra.
@@ -58,8 +64,9 @@ export async function updateEvent(user: EventUser, id: string, input: Partial<Ra
       })
       return count
     })
-    if (count === 0) return { ok: false, message: 'Evento cancelado não pode ser editado' }
+    if (count === 0) throw new EventCancelledError(EVENT_CANCELLED_EDIT_MESSAGE)
   } catch (e) {
+    if (e instanceof EventCancelledError) return { ok: false, message: e.message }
     if (e instanceof CapacityChangeError) return { ok: false, fieldErrors: { capacity: e.message } }
     throw e
   }
@@ -68,9 +75,13 @@ export async function updateEvent(user: EventUser, id: string, input: Partial<Ra
 
 export async function publishEvent(user: EventUser, id: string, now = new Date()): Promise<EventResult> {
   const current = await getOwnedEvent(id, user)
-  if (current.status !== 'DRAFT') {
-    return { ok: false, message: current.status === 'CANCELLED' ? 'Evento cancelado não pode ser publicado' : 'O evento já está publicado' }
+  try {
+    assertNotCancelled(current, EVENT_CANCELLED_PUBLISH_MESSAGE)
+  } catch (e) {
+    if (e instanceof EventCancelledError) return { ok: false, message: e.message }
+    throw e
   }
+  if (current.status !== 'DRAFT') return { ok: false, message: 'O evento já está publicado' }
   if (current.startsAt <= now) return { ok: false, message: PUBLISH_PAST_MESSAGE }
   const { count } = await prisma.event.updateMany({
     where: { id, organizerId: user.id, status: 'DRAFT', startsAt: { gt: now } },

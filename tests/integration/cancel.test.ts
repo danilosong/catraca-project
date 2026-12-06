@@ -3,7 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/server/db'
 import { cancelEvent } from '@/server/events/cancel'
 import { createEvent, getEventForSale, listEventsForSale, publishEvent, updateEvent } from '@/server/events/service'
-import { EventNotAvailableError, getAvailability, purchaseTicket } from '@/server/tickets'
+import { EventCancelledError, assertNotCancelled } from '@/server/events/errors'
+import { EventNotAvailableError, withEventLock, getAvailability, purchaseTicket } from '@/server/tickets'
 import { assertSafeTestDatabaseUrl } from '../../src/server/default-db-url'
 import { runSeed } from '../../prisma/seed-lib'
 import { processDueJobs } from '../../scripts/worker-core.mjs'
@@ -92,7 +93,8 @@ describe('cancelEvent', () => {
     const ev = await mkEvent()
     expect((await cancelEvent(A, ev.id)).ok).toBe(true)
     const again = await cancelEvent(A, ev.id)
-    expect(again.ok).toBe(false)
+    expect(again).toMatchObject({ ok: false, reason: 'already_cancelled', message: 'Este evento já foi cancelado' })
+    expect(await cancelEvent(A, rasc.id)).toMatchObject({ ok: false, reason: 'not_published', message: 'Só é possível cancelar um evento publicado' })
     expect((await prisma.event.findUniqueOrThrow({ where: { id: ev.id } })).status).toBe('CANCELLED')
   })
 })
@@ -104,8 +106,10 @@ describe('bloqueios após o cancelamento (D3)', () => {
     const before = await prisma.event.findUniqueOrThrow({ where: { id: ev.id } })
 
     const input = { name: 'Novo', startsAt: new Date(Date.now() + 40 * DAY).toISOString().slice(0, 16), venue: 'X', capacity: '9', price: '10' }
-    expect((await updateEvent(A, ev.id, input)).ok).toBe(false)
-    expect((await publishEvent(A, ev.id)).ok).toBe(false)
+    expect(() => assertNotCancelled({ status: 'CANCELLED' })).toThrow(EventCancelledError)
+    expect(() => assertNotCancelled({ status: 'PUBLISHED' })).not.toThrow()
+    expect(await updateEvent(A, ev.id, input)).toEqual({ ok: false, message: 'Evento cancelado não pode ser editado' })
+    expect(await publishEvent(A, ev.id)).toEqual({ ok: false, message: 'Evento cancelado não pode ser publicado' })
     await expect(buy(ev.id, '0001')).rejects.toBeInstanceOf(EventNotAvailableError)
     await expect(buy(ev.id, '0001', 'PARTNER_API')).rejects.toBeInstanceOf(EventNotAvailableError)
 
@@ -137,23 +141,55 @@ describe('corridas com o gateway (D2)', () => {
     expect(await getAvailability(ev.id)).toMatchObject({ available: 0 })
   })
 
-  it('aprovação concorrente com o cancelamento (50 iterações): nunca confirmado, vagas 0', async () => {
-    const finais = new Set<string>()
+  it('ordem determinística: aprovação aplicada antes do cancelamento → estornado; cancelamento antes → cancelado', async () => {
+    const a = await mkEvent()
+    const ta = await buy(a.id, '0001')
+    await processDueJobs(pool)
+    expect(await status(ta.ticketId)).toBe('CONFIRMED')
+    await cancelEvent(A, a.id)
+    expect(await status(ta.ticketId)).toBe('REFUNDED')
+
+    const b = await mkEvent()
+    const tb = await buy(b.id, '0001')
+    await cancelEvent(A, b.id)
+    expect((await processDueJobs(pool)).map((j) => j.applied)).toEqual([false])
+    expect(await status(tb.ticketId)).toBe('CANCELLED')
+  })
+
+  it('corrida sob o mesmo lock (50 iterações, as duas ordens forçadas): nunca confirmado, vagas 0', async () => {
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+    const finais = { REFUNDED: 0, CANCELLED: 0 }
     for (let i = 0; i < 50; i++) {
+      const workerPrimeiro = i % 2 === 0
       const ev = await mkEvent({ capacity: 2 })
       const t = await buy(ev.id, '0001') // job vencido: aprovação pronta para ser aplicada
-      const run = i % 2 === 0
-        ? Promise.all([processDueJobs(pool), cancelEvent(A, ev.id)])
-        : Promise.all([cancelEvent(A, ev.id), processDueJobs(pool)])
-      await run
+
+      // Segura o lock do evento em outra transação; o primeiro a entrar na fila do lock é o primeiro a ser servido.
+      let release!: () => void
+      let locked!: () => void
+      const held = new Promise<void>((r) => (release = r))
+      const lockedP = new Promise<void>((r) => (locked = r))
+      const holder = withEventLock(ev.id, async () => {
+        locked()
+        await held
+      })
+      await lockedP
+      const worker = () => processDueJobs(pool)
+      const cancel = () => cancelEvent(A, ev.id)
+      const p1 = workerPrimeiro ? worker() : cancel()
+      await sleep(150)
+      const p2 = workerPrimeiro ? cancel() : worker()
+      await sleep(150)
+      release()
+      await Promise.all([holder, p1, p2])
+
       const s = await status(t.ticketId)
-      finais.add(s)
-      expect(['REFUNDED', 'CANCELLED']).toContain(s)
+      expect(s).toBe(workerPrimeiro ? 'REFUNDED' : 'CANCELLED')
+      finais[s as 'REFUNDED' | 'CANCELLED']++
       expect(await getAvailability(ev.id)).toMatchObject({ available: 0 })
       expect((await prisma.event.findUniqueOrThrow({ where: { id: ev.id } })).status).toBe('CANCELLED')
       await prisma.ticket.deleteMany({ where: { eventId: ev.id } })
     }
-    // Registro informativo: ambos os desfechos são válidos, só CONFIRMED é proibido.
-    expect([...finais].every((s) => s === 'REFUNDED' || s === 'CANCELLED')).toBe(true)
-  })
+    expect(finais).toEqual({ REFUNDED: 25, CANCELLED: 25 })
+  }, 120_000)
 })
