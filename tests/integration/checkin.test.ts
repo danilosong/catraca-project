@@ -78,11 +78,11 @@ describe('checkInTicket', () => {
     expect((await checkInTicket(A, ev.id, '   ')).message).toBe(M.invalid)
   })
 
-  it('normaliza espaços e minúsculas', async () => {
+  it('normaliza espaços (inclusive internos) e minúsculas', async () => {
     const ev = await mkEvent()
     const c = await buy(ev.id, '0001')
     await processDueJobs(pool)
-    expect((await checkInTicket(A, ev.id, `  ${c.code.toLowerCase()}  `)).message).toBe(M.released)
+    expect((await checkInTicket(A, ev.id, `  ${c.code.slice(0, 4).toLowerCase()} ${c.code.slice(4).toLowerCase()}  `)).message).toBe(M.released)
   })
 
   it('código de outro evento é inválido e nada é registrado', async () => {

@@ -16,10 +16,15 @@ async function checkIn(page: Page, code: string) {
   return page.getByTestId('checkin-result')
 }
 
-/** Valida e confere a mensagem e o estilo (liberada ou recusada). */
+/**
+ * Valida e confere o código normalizado exibido ao lado da mensagem e o estilo (liberada ou recusada).
+ * O resultado anterior some enquanto a ação roda ("Verificando…"), então a asserção é sobre a nova tentativa.
+ */
 async function esperar(page: Page, code: string, msg: string) {
-  const res = await checkIn(page, code)
-  await expect(res).toHaveText(msg)
+  await checkIn(page, code)
+  const res = page.getByTestId('checkin-result')
+  await expect(res.getByTestId('checkin-code')).toHaveText(code.replace(/\s+/g, '').toUpperCase())
+  await expect(res.getByTestId('checkin-message')).toHaveText(msg)
   await expect(res).toHaveAttribute('data-released', msg === MSG.released ? 'true' : 'false')
 }
 
@@ -62,7 +67,7 @@ test('CX-09 e passo 10: C1 libera, C1 já utilizado, C2 não confirmado, ZZZZZZZ
   const outro = await comprarApi(request, e2, '0001', 'confirmed')
 
   await org.page.goto(`/gestao/eventos/${e1}`)
-  await esperar(org.page, ` ${c1.toLowerCase()} `, MSG.released) // normalização
+  await esperar(org.page, ` ${c1.slice(0, 4).toLowerCase()} ${c1.slice(4).toLowerCase()} `, MSG.released) // normalização: caixa e espaços
   await esperar(org.page, c1, MSG.alreadyUsed)
   await esperar(org.page, c2.code, MSG.notConfirmed)
   await esperar(org.page, 'ZZZZZZZZ', MSG.invalid)
@@ -84,7 +89,27 @@ test('CX-08: B não acessa a gestão do check-in de A nem registra entrada', asy
   const res = await pb.goto(`/gestao/eventos/${id}`)
   expect(res?.status()).toBe(404)
   await expect(pb.getByLabel('Código do ingresso')).toHaveCount(0)
+
+  // Chamada direta da action: B usa o formulário do próprio evento, mas a requisição é reescrita para o id do evento de A.
+  const idB = await criarEvento(pb, unico('Checkin CX08 B'), { capacity: '2' })
+  await pb.goto(`/gestao/eventos/${idB}`)
+  let corpo = ''
+  await pb.route(`**/gestao/eventos/${idB}`, async (route) => {
+    const req = route.request()
+    if (req.method() !== 'POST') return route.continue()
+    await route.continue({ postData: (req.postData() ?? '').split(idB).join(id) })
+  })
+  const resposta = pb.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes(`/gestao/eventos/${idB}`))
+  await pb.getByLabel('Código do ingresso').fill(t.code)
+  await pb.getByRole('button', { name: 'Validar entrada' }).click()
+  const rr = await resposta
+  expect(rr.status()).toBe(404) // notFound() do getOwnedEvent: o id reescrito chegou ao servidor e foi rejeitado
+  corpo = await rr.text()
+  expect(corpo).not.toContain('Entrada liberada')
+  expect(corpo).not.toContain(t.code)
+  await expect(pb.getByTestId('checkin-result')).toHaveCount(0)
   await ctxB.close()
+  expect((await apiIngresso(request, t.ticketId)).body.checkedIn).toBe(false)
 
   // Nada foi registrado: A ainda obtém a liberação.
   await esperar(org.page, t.code, MSG.released)
