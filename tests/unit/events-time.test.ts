@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { loadEnv } from '@/server/env'
 import { formatEventDateTime, parseLocalDateTime, toLocalInputValue } from '@/server/events/time'
 
 const SP = 'America/Sao_Paulo'
@@ -9,7 +10,14 @@ describe('parseLocalDateTime', () => {
     expect(parseLocalDateTime('2027-07-15T20:00', SP)?.toISOString()).toBe('2027-07-15T23:00:00.000Z')
   })
   it('usa APP_TIMEZONE (padrão São Paulo) quando o fuso não é informado', () => {
-    expect(parseLocalDateTime('2027-01-15T20:00')?.toISOString()).toBe('2027-01-15T23:00:00.000Z')
+    const tz = loadEnv({}).APP_TIMEZONE
+    expect(tz).toBe(SP)
+    expect(parseLocalDateTime('2027-01-15T20:00', tz)?.toISOString()).toBe('2027-01-15T23:00:00.000Z')
+  })
+  it('rejeita horário inexistente no salto do horário de verão', () => {
+    expect(parseLocalDateTime('2027-03-14T02:30', 'America/New_York')).toBeNull()
+    expect(parseLocalDateTime('2027-03-14T03:30', 'America/New_York')?.toISOString()).toBe('2027-03-14T07:30:00.000Z')
+    expect(parseLocalDateTime('2027-03-14T12:30', 'America/New_York')).not.toBeNull()
   })
   it('respeita fusos com horário de verão', () => {
     expect(parseLocalDateTime('2027-07-01T12:00', 'America/New_York')?.toISOString()).toBe('2027-07-01T16:00:00.000Z')

@@ -49,6 +49,9 @@ export function parseLocalDateTime(value: string, timeZone: string = DEFAULT_TZ(
   // Iteração de ponto fixo: o deslocamento depende do instante final (cobre fusos com e sem horário de verão).
   let utc = wall - offsetMs(wall, timeZone)
   utc = wall - offsetMs(utc, timeZone)
+  // Horário inexistente (ex.: salto de horário de verão): a conversão de volta não reproduz o que foi digitado.
+  const back = zonedParts(utc, timeZone)
+  if (back.year !== y || back.month !== mo || back.day !== d || back.hour !== h || back.minute !== mi) return null
   return new Date(utc)
 }
 
