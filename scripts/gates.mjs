@@ -49,7 +49,8 @@ async function main() {
     await step('lint', () => run('npm', ['run', '--silent', 'lint']))
     await step('typecheck', () => {
       // Tipos de rotas gerados por builds anteriores podem referenciar páginas removidas.
-      for (const d of ['types', 'dev/types']) rmSync(`${ROOT}/${GATES_DIST}/${d}`, { recursive: true, force: true })
+      for (const d of [`${GATES_DIST}/types`, `${GATES_DIST}/dev/types`, '.next/types', '.next/dev/types'])
+        rmSync(`${ROOT}/${d}`, { recursive: true, force: true })
       return run('npm', ['run', '--silent', 'typecheck'])
     })
     await step('banco (docker compose)', () => {
