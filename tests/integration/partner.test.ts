@@ -1,18 +1,20 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { prisma } from '@/server/db'
 import { purchaseTicket } from '@/server/tickets'
-import { runSeed, DEFAULT_PARTNER_KEY } from '../../prisma/seed-lib'
+import { runSeed, partnerKey, sha256 } from '../../prisma/seed-lib'
+import { withPartnerAuth } from '@/server/partner'
 import { GET as listEvents } from '../../app/api/partner/events/route'
 import { POST as purchase } from '../../app/api/partner/events/[eventId]/purchases/route'
 import { GET as getTicketRoute } from '../../app/api/partner/tickets/[ticketId]/route'
 
 const DAY = 24 * 3600 * 1000
+const KEY = partnerKey()
 const URL_BASE = 'http://localhost/api/partner'
 let ORG: { id: string }
 let P1: { id: string; email: string }
 
-const headers = (key: string | null = DEFAULT_PARTNER_KEY): Record<string, string> => ({
+const headers = (key: string | null = KEY): Record<string, string> => ({
   ...(key === null ? {} : { 'x-api-key': key }),
   'content-type': 'application/json',
 })
@@ -69,14 +71,41 @@ describe('autenticação (AC-05.1)', () => {
   })
 
   it('chave desativada retorna 401', async () => {
-    const { sha256 } = await import('../../prisma/seed-lib')
-    await prisma.partnerApiKey.updateMany({ where: { keyHash: sha256(DEFAULT_PARTNER_KEY) }, data: { active: false } })
+    await prisma.partnerApiKey.updateMany({ where: { keyHash: sha256(KEY) }, data: { active: false } })
     try {
       expect((await callList()).status).toBe(401)
     } finally {
-      await prisma.partnerApiKey.updateMany({ where: { keyHash: sha256(DEFAULT_PARTNER_KEY) }, data: { active: true } })
+      await prisma.partnerApiKey.updateMany({ where: { keyHash: sha256(KEY) }, data: { active: true } })
     }
     expect((await callList()).status).toBe(200)
+  })
+})
+
+describe('erros inesperados', () => {
+  it('erro no handler vira 500 {"error":"internal_error"} em JSON', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const res = await withPartnerAuth(async () => {
+        throw new Error('boom')
+      })(new NextRequest(`${URL_BASE}/events`, { headers: headers() }), {})
+      expect(res.status).toBe(500)
+      expect(await res.json()).toEqual({ error: 'internal_error' })
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('falha na busca da chave também vira 500 internal_error', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const find = vi.spyOn(prisma.partnerApiKey, 'findUnique').mockRejectedValueOnce(new Error('db fora'))
+    try {
+      const res = await callList()
+      expect(res.status).toBe(500)
+      expect(await res.json()).toEqual({ error: 'internal_error' })
+    } finally {
+      find.mockRestore()
+      log.mockRestore()
+    }
   })
 })
 

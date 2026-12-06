@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { EventNotAvailableError, InvalidCardError, SoldOutError } from '@/server/tickets'
 
-export type PartnerErrorCode = 'unauthorized' | 'invalid_request' | 'event_not_available' | 'sold_out' | 'ticket_not_found'
+export type PartnerErrorCode = 'unauthorized' | 'invalid_request' | 'event_not_available' | 'sold_out' | 'ticket_not_found' | 'internal_error'
 
 /** Resposta de erro no formato fixo da seção 6 do PRD: `{"error":"código"}`. */
 export function errorResponse(error: PartnerErrorCode, status: number) {
@@ -19,7 +19,7 @@ export const partnerErrorMap: ReadonlyArray<{
   { match: (e) => e instanceof SoldOutError, status: 409, error: 'sold_out' },
 ]
 
-/** Traduz um erro conhecido; erros desconhecidos são relançados (viram 500 do Next). */
+/** Traduz um erro conhecido; erros desconhecidos são relançados e `withPartnerAuth` os converte em `500 internal_error`. */
 export function translateError(e: unknown) {
   const hit = partnerErrorMap.find((m) => m.match(e))
   if (!hit) throw e
