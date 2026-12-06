@@ -74,8 +74,10 @@ test('compra com final 0001: pendente em Meus ingressos e confirmado em até 5 s
   const id = await criarEvento(org.page, nome, { price: '100,50' })
   const p = await novoParticipante(browser)
 
-  const inicio = Date.now()
-  await comprar(p.page, id, CARTAO('0001'))
+  await p.page.goto(`/eventos/${id}`)
+  await p.page.getByLabel('Número do cartão').fill(CARTAO('0001'))
+  const inicio = Date.now() // imediatamente antes do clique de compra
+  await p.page.getByRole('button', { name: 'Comprar ingresso' }).click()
   await expect(p.page).toHaveURL(/\/meus-ingressos$/)
   const item = p.page.getByTestId('ticket').filter({ hasText: nome })
   await expect(item).toHaveCount(1)
@@ -83,17 +85,18 @@ test('compra com final 0001: pendente em Meus ingressos e confirmado em até 5 s
   await expect(item.getByTestId('ticket-code')).toHaveText(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/)
   await expect(item.getByTestId('ticket-price')).toHaveText(/R\$\s*100,50/)
 
-  // Atrasos padrão: confirmado em até 5 s da compra (recarregando a página).
-  await expect
-    .poll(
-      async () => {
-        await p.page.reload()
-        return p.page.getByTestId('ticket').filter({ hasText: nome }).getByTestId('ticket-status').textContent()
-      },
-      { timeout: 5500, intervals: [300] },
-    )
-    .toBe('confirmado')
-  expect(Date.now() - inicio).toBeLessThan(8000)
+  // Atrasos padrão: o status confirmado deve ser observado em no máximo 5000 ms do clique (recarregando a página).
+  let status = ''
+  let observadoEm = 0
+  while (Date.now() - inicio <= 5000) {
+    await p.page.reload()
+    status = (await item.getByTestId('ticket-status').textContent()) ?? ''
+    observadoEm = Date.now() - inicio
+    if (status === 'confirmado') break
+    await p.page.waitForTimeout(100)
+  }
+  expect(status).toBe('confirmado')
+  expect(observadoEm).toBeLessThanOrEqual(5000)
   await p.context.close()
   await org.context.close()
 })

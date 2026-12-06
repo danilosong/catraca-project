@@ -3,14 +3,14 @@ import { gatewayRule, planPayment } from '@/server/tickets/gateway'
 
 const card = (last4: string) => `400000000000${last4}`
 
-describe('simulador do gateway (seção 5 do PRD)', () => {
+describe('simulador do gateway (seção 5 do PRD; faixa rápida limitada a 4 s para caber em 5 s com o poll)', () => {
   it.each([
-    ['0001', 'APPROVE', 2000, 5000],
-    ['0002', 'DECLINE', 2000, 5000],
+    ['0001', 'APPROVE', 2000, 4000],
+    ['0002', 'DECLINE', 2000, 4000],
     ['0003', 'APPROVE', 30000, 40000],
     ['0004', 'DECLINE', 30000, 40000],
-    ['9999', 'DECLINE', 2000, 5000],
-    ['0000', 'DECLINE', 2000, 5000],
+    ['9999', 'DECLINE', 2000, 4000],
+    ['0000', 'DECLINE', 2000, 4000],
   ])('final %s -> %s entre %i e %i ms', (last4, outcome, min, max) => {
     expect(gatewayRule(last4)).toEqual({ outcome, minMs: min, maxMs: max })
     const lo = planPayment(card(last4), 1, (a) => a)

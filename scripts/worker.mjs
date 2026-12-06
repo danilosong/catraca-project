@@ -3,7 +3,7 @@ import 'dotenv/config'
 import pg from 'pg'
 import { beat, processDueJobs } from './worker-core.mjs'
 
-const POLL_MS = 250
+const POLL_MS = 100
 const HEARTBEAT_MS = 1000
 
 const port = process.env.DB_PORT || 5432

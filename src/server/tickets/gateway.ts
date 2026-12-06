@@ -4,7 +4,9 @@ export type GatewayPlan = { outcome: 'APPROVE' | 'DECLINE'; delayMs: number; car
 
 type Rule = { outcome: 'APPROVE' | 'DECLINE'; minMs: number; maxMs: number }
 
-const FAST = { minMs: 2000, maxMs: 5000 }
+// Faixa do PRD: 2 a 5 s. O sorteio usa 2 a 4 s para que atraso + poll do worker (100 ms) + transação
+// fiquem sempre abaixo de 5 s (AC-03.3: confirmado em até 5 s da compra).
+const FAST = { minMs: 2000, maxMs: 4000 }
 const SLOW = { minMs: 30000, maxMs: 40000 }
 
 /** Tabela da seção 5 do PRD (simulador padrão, sem chave real). */
