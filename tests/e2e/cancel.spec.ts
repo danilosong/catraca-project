@@ -152,14 +152,20 @@ test('CX-05: confirmado vira estornado e pendente (0003) vira cancelado em até 
   const compraLenta = Date.now()
   await expect(p.page.getByTestId('ticket-status').filter({ hasText: 'pendente' })).toHaveCount(1)
 
-  await cancelar(org.page, id)
-  const inicio = Date.now()
+  await org.page.goto(`/gestao/eventos/${id}`)
+  org.page.once('dialog', (d) => d.accept())
+  const inicio = Date.now() // imediatamente antes do clique em "Cancelar evento"
+  await org.page.getByRole('button', { name: 'Cancelar evento' }).click()
+  await expect(org.page.getByTestId('event-status')).toHaveText('Cancelado')
   await expect(async () => {
     await p.page.reload()
     const st = await p.page.getByTestId('ticket-status').allTextContents()
     expect(st.sort()).toEqual(['cancelado', 'estornado'])
   }).toPass({ timeout: 10_000 })
   expect(Date.now() - inicio).toBeLessThan(10_000)
+  // Evento cancelado não está à venda: o nome aparece como texto simples, sem link para /eventos/<id> (404).
+  await expect(p.page.getByTestId('ticket').first().getByRole('link')).toHaveCount(0)
+  await expect(p.page.getByTestId('ticket-event-name')).toHaveCount(2)
 
   // Resposta tardia do gateway (aprovação aos 30-40 s): nada muda aos 45 s.
   await p.page.waitForTimeout(Math.max(0, 45_000 - (Date.now() - compraLenta)))
