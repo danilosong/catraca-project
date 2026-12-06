@@ -307,7 +307,8 @@ passo(11, 'B não vê E1; B cria E2 e compra pela API (C3); participante e visit
 })
 
 passo(12, 'E3 (5 vagas, R$ 50): T5 (0003), T6 (0001) confirma, cancelar E3 antes de 30 s da compra de T5', async () => {
-  ctx.E3 = await criarEvento(ctx.orgA.page, unico('E3 Roteiro'), { capacity: 5, price: '50' })
+  ctx.nomeE3 = unico('E3 Roteiro')
+  ctx.E3 = await criarEvento(ctx.orgA.page, ctx.nomeE3, { capacity: 5, price: '50' })
   const r5 = await apiComprar(ctx.E3, '0003')
   ctx.t5 = Date.now()
   ctx.T5 = r5.body.ticketId
@@ -329,7 +330,7 @@ passo(13, 'E3 some das vitrines, compra 404 event_not_available, edição bloque
   const anon = await sessao()
   const texto = await listaDaVitrine(anon.page)
   await anon.context.close()
-  assert(!texto.includes('E3 Roteiro'), 'E3 cancelado ainda na vitrine')
+  assert(!texto.includes(ctx.nomeE3), 'E3 cancelado ainda na vitrine')
   assert(!(await apiEventos()).some((e) => e.id === ctx.E3), 'E3 cancelado ainda na API')
   const r = await apiComprar(ctx.E3, '0001')
   eq([r.status, r.body.error], [404, 'event_not_available'], 'compra em E3 cancelado')
