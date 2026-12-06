@@ -72,7 +72,26 @@ Detalhes e alternativas descartadas: `openspec/changes/archive/2026-12-06-f01-am
 
 ## PRs paralelos (F04 e F05)
 
-_A preencher na feature F05 (com os links dos PRs mergeados e a prova de sobreposição de commits)._
+F04 (cancelamento) e F05 (API de parceiros) foram desenvolvidas em paralelo, em worktrees e branches próprias, a partir do mesmo commit base pós-F03 (`5e8ee75`):
+
+| Feature | PR | Primeiro commit | Último commit antes do merge |
+|---|---|---|---|
+| F04 | [#5](https://github.com/danilosong/catraca-project/pull/5) | `7a88238` 2026-12-06 18:49:35 | `dde1e58` 2026-12-06 19:09:10 |
+| F05 | [#4](https://github.com/danilosong/catraca-project/pull/4) | `970589a` 2026-12-06 18:50:35 | `b3cc821` 2026-12-06 19:04:39 |
+
+O primeiro commit de cada PR é anterior ao último commit do outro. A F05 entrou primeiro; o PR da F04 integrou a `main` e ativou `tests/e2e/cx17.spec.ts` (CX-17: cancelamento refletido na API de parceiros), que passa com as duas features juntas.
+
+## API de parceiros
+
+Autenticação pelo cabeçalho `X-Api-Key` (chave de teste `catraca-partner-test-key`); erros no formato `{"error":"código"}`.
+
+| Rota | Sucesso | Erros |
+|---|---|---|
+| `GET /api/partner/events` | `200` lista de eventos à venda com `availableSeats` | `401 unauthorized` |
+| `POST /api/partner/events/{eventId}/purchases` (`{ "buyerEmail", "cardNumber" }`) | `202 { ticketId, code, status: "pending" }` | `401`, `422 invalid_request`, `404 event_not_available`, `409 sold_out` |
+| `GET /api/partner/tickets/{ticketId}` | `200 { ticketId, code, eventId, status, checkedIn }` | `401`, `404 ticket_not_found` |
+
+Carga concorrente: `node scripts/partner-load.mjs --event <id> [--n 30] [--expect-ok 5] [--expect-conflict 25]` dispara N compras simultâneas, imprime `{ byStatus, accepted, ok }` e sai com código 1 se a contagem divergir. Detalhes em `docs/handoff/F05.md`.
 
 ## Controle de concorrência
 
