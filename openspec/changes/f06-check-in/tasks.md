@@ -1,8 +1,8 @@
 ## 1. Domínio
 
-- [ ] 1.1 Implementar `CHECKIN_MESSAGES` e `decideCheckIn` (D1, D2); verificar com testes unitários cobrindo cada uma das 5 condições e a prioridade entre elas (por exemplo, recusado + cancelado → "Evento cancelado")
-- [ ] 1.2 Implementar `checkInTicket` com normalização, lock e `UPDATE` condicional; verificar com testes de integração: registro único, status confirmado preservado e duas chamadas simultâneas resultando em uma liberação e um "já utilizado"
-- [ ] 1.3 Verificar com teste de integração que B (não proprietário) recebe "não encontrado" ao chamar `checkInTicket` e que nada é registrado
+- [x] 1.1 Implementar `CHECKIN_MESSAGES` e `decideCheckIn` (D1, D2); verificar com testes unitários cobrindo cada uma das 5 condições e a prioridade entre elas (por exemplo, recusado + cancelado → "Evento cancelado")
+- [x] 1.2 Implementar `checkInTicket` com normalização, lock e `UPDATE` condicional; verificar com testes de integração: registro único, status confirmado preservado e duas chamadas simultâneas resultando em uma liberação e um "já utilizado"
+- [x] 1.3 Verificar com teste de integração que B (não proprietário) recebe "não encontrado" ao chamar `checkInTicket` e que nada é registrado
 
 ## 2. Interface
 
