@@ -19,3 +19,31 @@ export function testDatabaseUrl(source: EnvLike = process.env): string {
   url.searchParams.set('schema', 'test')
   return url.toString()
 }
+
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1', '[::1]']
+
+/** O host da URL é a máquina local? (proteção contra apagar schema de banco remoto) */
+export function isLocalDatabaseHost(url: string): boolean {
+  try {
+    return LOCAL_HOSTS.includes(new URL(url).hostname.toLowerCase())
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Valida a URL do banco de testes antes de qualquer DROP: schema separado de `public` e, se a URL
+ * foi derivada automaticamente (sem TEST_DATABASE_URL), host local. Lança Error com mensagem clara.
+ */
+export function assertSafeTestDatabaseUrl(source: EnvLike = process.env): string {
+  const url = testDatabaseUrl(source)
+  const schema = new URL(url).searchParams.get('schema')
+  if (!schema || schema === 'public') throw new Error('TEST_DATABASE_URL deve apontar para um schema separado (?schema=test), nunca public')
+  if (!source.TEST_DATABASE_URL && !isLocalDatabaseHost(url)) {
+    throw new Error(
+      `Recusado: o banco de testes derivado de DATABASE_URL aponta para um host não local (${new URL(url).hostname}). ` +
+        'O schema de teste é recriado (DROP SCHEMA). Defina TEST_DATABASE_URL explicitamente para confirmar o destino.',
+    )
+  }
+  return url
+}

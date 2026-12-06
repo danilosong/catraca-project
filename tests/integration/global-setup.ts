@@ -1,14 +1,12 @@
 import { execSync } from 'node:child_process'
 import pg from 'pg'
-import { testDatabaseUrl } from '../../src/server/default-db-url'
-
-const TEST_URL = testDatabaseUrl()
+import { assertSafeTestDatabaseUrl } from '../../src/server/default-db-url'
 
 // Recria o schema `test` (isolado do schema `public` usado pelo app) e aplica as migrações.
 export default async function setup() {
+  const TEST_URL = assertSafeTestDatabaseUrl() // aborta antes de qualquer DROP
   const url = new URL(TEST_URL)
-  const schema = url.searchParams.get('schema')
-  if (!schema || schema === 'public') throw new Error('TEST_DATABASE_URL deve apontar para um schema separado (?schema=test)')
+  const schema = url.searchParams.get('schema')!
   url.searchParams.delete('schema')
 
   const client = new pg.Client({ connectionString: url.toString() })
