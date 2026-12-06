@@ -15,22 +15,22 @@
 
 - [x] 3.1 Implementar `scripts/up.mjs` e `npm run up` (D2), incluindo detecção de porta ocupada; verificar em clone limpo que web e `/api/health` respondem 200 sem criar `.env`
 - [x] 3.2 Implementar `scripts/down.mjs` e `npm run down` (PID + fallback por porta + `docker compose down --remove-orphans`); verificar que as portas 3000 e 5432 recusam conexão, `docker compose ps` vazio e segunda execução sem erro
-- [ ] 3.3 Verificar o ciclo `up` → `down` → `up` e o login com credenciais de seed após a segunda subida
+- [x] 3.3 Verificar o ciclo `up` → `down` → `up` e o login com credenciais de seed após a segunda subida
 
 ## 4. Autenticação e sessão
 
-- [ ] 4.1 Implementar hash/verificação de senha com bcryptjs e testes unitários (hash ≠ senha, verificação correta e incorreta)
-- [ ] 4.2 Implementar sessões em banco com cookie `catraca_session` HttpOnly/SameSite=Lax e `getSession()` (D4); verificar com teste de integração que cookie inexistente, expirado ou adulterado resulta em visitante
-- [ ] 4.3 Criar página e Server Action de cadastro (`/cadastro`) com validação zod (nome, e-mail, senha ≥ 8), e-mail em minúsculas e papel sempre `PARTICIPANT`; verificar com testes de cadastro válido, inválido, e-mail duplicado (com maiúsculas) e campo `role` ignorado
-- [ ] 4.4 Criar página e Server Action de login (`/entrar`) com mensagem genérica para credenciais inválidas e redirecionamento por `next`; verificar login de organizador e de participante e a mesma mensagem para senha errada e e-mail inexistente
-- [ ] 4.5 Implementar logout que apaga a sessão no servidor; verificar que o cookie anterior deixa de acessar páginas protegidas
-- [ ] 4.6 Exibir na navegação o usuário autenticado e os links conforme o papel (Entrar/Cadastrar, Sair, Gestão); verificar visualmente via E2E
+- [x] 4.1 Implementar hash/verificação de senha com bcryptjs e testes unitários (hash ≠ senha, verificação correta e incorreta)
+- [x] 4.2 Implementar sessões em banco com cookie `catraca_session` HttpOnly/SameSite=Lax e `getSession()` (D4); verificar com teste de integração que cookie inexistente, expirado ou adulterado resulta em visitante
+- [x] 4.3 Criar página e Server Action de cadastro (`/cadastro`) com validação zod (nome, e-mail, senha ≥ 8), e-mail em minúsculas e papel sempre `PARTICIPANT`; verificar com testes de cadastro válido, inválido, e-mail duplicado (com maiúsculas) e campo `role` ignorado
+- [x] 4.4 Criar página e Server Action de login (`/entrar`) com mensagem genérica para credenciais inválidas e redirecionamento por `next`; verificar login de organizador e de participante e a mesma mensagem para senha errada e e-mail inexistente
+- [x] 4.5 Implementar logout que apaga a sessão no servidor; verificar que o cookie anterior deixa de acessar páginas protegidas
+- [x] 4.6 Exibir na navegação o usuário autenticado e os links conforme o papel (Entrar/Cadastrar, Sair, Gestão); verificar visualmente via E2E
 
 ## 5. Autorização por papel
 
-- [ ] 5.1 Implementar `requireUser()` e `requireRole()` (D6) retornando redirect para login, página `/acesso-negado` ou `403 {"error":"forbidden"}` em rotas; verificar com testes de integração para visitante, participante e organizador
-- [ ] 5.2 Adicionar `proxy.ts` (convenção do Next 16 que substitui o middleware) protegendo `/gestao/**` e `/meus-ingressos/**` contra ausência de sessão; verificar redirect para `/entrar?next=…`
-- [ ] 5.3 Criar página `/gestao` placeholder protegida por `requireRole('ORGANIZER')` e `/meus-ingressos` placeholder protegida por `requireRole('PARTICIPANT')`; verificar que o participante recebe acesso negado em `/gestao` sem nenhum dado exposto
+- [x] 5.1 Implementar `requireUser()` e `requireRole()` (D6) retornando redirect para login, página `/acesso-negado` ou `403 {"error":"forbidden"}` em rotas; verificar com testes de integração para visitante, participante e organizador
+- [x] 5.2 Adicionar `proxy.ts` (convenção do Next 16 que substitui o middleware) protegendo `/gestao/**` e `/meus-ingressos/**` contra ausência de sessão; verificar redirect para `/entrar?next=…`
+- [x] 5.3 Criar página `/gestao` placeholder protegida por `requireRole('ORGANIZER')` e `/meus-ingressos` placeholder protegida por `requireRole('PARTICIPANT')`; verificar que o participante recebe acesso negado em `/gestao` sem nenhum dado exposto
 
 ## 6. Gates e testes E2E
 

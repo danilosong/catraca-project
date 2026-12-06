@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Nav } from '@/components/Nav'
 import './globals.css'
 
 export const metadata = { title: 'Catraca', description: 'Gestão de eventos e ingressos' }
@@ -6,7 +7,12 @@ export const metadata = { title: 'Catraca', description: 'Gestão de eventos e i
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body>
+        <header>
+          <Nav />
+        </header>
+        {children}
+      </body>
     </html>
   )
 }
