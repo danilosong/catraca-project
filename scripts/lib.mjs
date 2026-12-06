@@ -89,7 +89,7 @@ export function commandLine(pid) {
 /** O processo pertence a este projeto (cwd ou linha de comando referencia ROOT / next start)? */
 export function isProjectProcess(pid) {
   const cmd = commandLine(pid)
-  if (cmd.split(/\s+/).some((tok) => tok === ROOT || tok.includes(ROOT + '/'))) return true
+  if (cmd.includes(ROOT + '/') || cmd.endsWith(ROOT) || cmd.includes(ROOT + ' ')) return true
   const cwd = spawnSync('readlink', [`/proc/${pid}/cwd`], { encoding: 'utf8' }).stdout?.trim()
   if (cwd && (cwd === ROOT || cwd.startsWith(ROOT + '/'))) return true
   const lsofCwd = spawnSync('lsof', ['-a', '-p', String(pid), '-d', 'cwd', '-Fn'], { encoding: 'utf8' }).stdout || ''
