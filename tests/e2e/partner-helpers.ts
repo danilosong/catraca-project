@@ -66,3 +66,51 @@ export async function apiIngresso(request: APIRequestContext, ticketId: string) 
   const res = await request.get(`/api/partner/tickets/${ticketId}`, { headers: authHeaders })
   return { status: res.status(), body: await res.json() }
 }
+
+/** Cadastra um participante novo em contexto próprio (sessão isolada). */
+export async function novoParticipante(browser: Browser, nome = 'Participante Teste') {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const email = `${unico('part').replace(/\s/g, '.')}@catraca.local`
+  await page.goto('/cadastro')
+  await page.getByLabel('Nome').fill(nome)
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Senha').fill('catraca123')
+  await page.getByRole('button', { name: 'Cadastrar' }).click()
+  await expect(page.getByTestId('user-info')).toBeVisible()
+  return { context, page }
+}
+
+/** Compra pela vitrine e vai para "Meus ingressos" (o status inicial é pendente). */
+export async function comprarNaVitrine(page: Page, eventId: string, cartao: string) {
+  await page.goto(`/eventos/${eventId}`)
+  await page.getByLabel('Número do cartão').fill(cartao)
+  await page.getByRole('button', { name: 'Comprar ingresso' }).click()
+  await expect(page).toHaveURL(/\/meus-ingressos$/)
+}
+
+/** Altera o preço (em reais) de um evento pela tela de edição. */
+export async function alterarPreco(page: Page, eventId: string, preco: string) {
+  await page.goto(`/gestao/eventos/${eventId}/editar`)
+  await page.getByLabel('Preço (R$)').fill(preco)
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page).toHaveURL(new RegExp(`/gestao/eventos/${eventId}$`))
+}
+
+export type Painel = { confirmados: string; pendentes: string; checkins: string; vagas: string; receita: string; estornados: string }
+
+/** Lê os seis indicadores do painel da página de gestão (recarrega a página). */
+export async function lerPainel(page: Page, eventId: string): Promise<Painel> {
+  await page.goto(`/gestao/eventos/${eventId}`)
+  const get = async (k: string) => (await page.getByTestId(`dash-${k}`).innerText()).replace(/\s/g, ' ')
+  return {
+    confirmados: await get('confirmados'),
+    pendentes: await get('pendentes'),
+    checkins: await get('checkins'),
+    vagas: await get('vagas'),
+    receita: await get('receita'),
+    estornados: await get('estornados'),
+  }
+}
+
+export const brl = (reais: string) => `R$ ${reais},00`.replace(/\s/g, ' ')
