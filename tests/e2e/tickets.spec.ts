@@ -184,9 +184,11 @@ test('CX-02: cada participante vê apenas os próprios ingressos', async ({ brow
   const id = await criarEvento(org.page, nome, { capacity: '5' })
   const p1 = await novoParticipante(browser, 'Ana')
   const p2 = await novoParticipante(browser, 'Beto')
-  await comprar(p1.page, id, CARTAO('0003'))
-  await comprar(p2.page, id, CARTAO('0003'))
-  await comprar(p2.page, id, CARTAO('0004'))
+  // Cada compra só segue depois do redirect para /meus-ingressos: evita que o próximo goto aborte a ação anterior.
+  for (const [p, final] of [[p1, '0003'], [p2, '0003'], [p2, '0004']] as const) {
+    await comprar(p.page, id, CARTAO(final))
+    await expect(p.page).toHaveURL(/\/meus-ingressos$/)
+  }
   const codigos = async (p: Page) => {
     await p.goto('/meus-ingressos')
     return (await p.getByTestId('ticket').filter({ hasText: nome }).getByTestId('ticket-code').allTextContents()).sort()
