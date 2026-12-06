@@ -93,6 +93,10 @@ Autenticação pelo cabeçalho `X-Api-Key` (chave de teste `catraca-partner-test
 
 Carga concorrente: `node scripts/partner-load.mjs --event <id> [--n 30] [--expect-ok 5] [--expect-conflict 25]` dispara N compras simultâneas, imprime `{ byStatus, accepted, ok }` e sai com código 1 se a contagem divergir. Detalhes em `docs/handoff/F05.md`.
 
+## Check-in
+
+Na gestão do evento (`/gestao/eventos/<id>`), o organizador proprietário informa o código do ingresso (a entrada é normalizada: espaços e minúsculas) e recebe a mensagem da primeira condição verdadeira: "Ingresso inválido para este evento" (inexistente ou de outro evento), "Evento cancelado", "Ingresso não confirmado", "Ingresso já utilizado" ou "Entrada liberada". Vale para ingressos da vitrine e da API. A liberação grava `Ticket.checkedInAt` uma única vez (`UPDATE ... WHERE status = 'CONFIRMED' AND checkedInAt IS NULL` sob o lock do evento), sem alterar o status; a consulta do parceiro passa a mostrar `checkedIn: true`. Em evento cancelado a gestão mostra "Evento cancelado" no lugar do campo; outro organizador recebe 404 e nada é registrado. O código `ZZZZZZZZ` é reservado e nunca é gerado (serve como código inválido nos roteiros). Código em `src/server/checkin/` (`decide.ts` é a função pura de decisão); detalhes em `docs/handoff/F06.md`.
+
 ## Controle de concorrência
 
 **Mecanismo:** lock de linha no evento (`SELECT ... FROM "Event" WHERE id = $1 FOR UPDATE`) dentro de uma transação, mais **ocupação derivada** por contagem (`COUNT(*)` de ingressos `PENDING` e `CONFIRMED` do evento). `purchaseTicket` trava o evento, confere se está à venda, conta a ocupação e só então insere o ingresso e o job de pagamento; a lotação é lida já com o lock, então nunca se vende além dela (R07). A mesma trava (`withEventLock`, `src/server/tickets/lock.ts`) protege toda escrita que mexe em vagas: edição de lotação (verificação e gravação na mesma transação), transição de recusa no worker e, nas próximas features, cancelamento e check-in.
