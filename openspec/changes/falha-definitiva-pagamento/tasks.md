@@ -1,7 +1,7 @@
 ## 1. Modelo e gateway simulado
 
 - [x] 1.1 Criar a migração do D6 (enums `DeclineReason` e `PaymentJobState`, `Ticket.declineReason`, `PaymentJob.state`/`uncertainFailures`/`lastError`, tabela `GatewayCharge`) com o backfill; verificar em banco limpo e sobre um banco com jobs abandonados pela regra antiga (vão para `RECONCILING`)
-- [ ] 1.2 Implementar `scripts/gateway-sim.mjs` (D1) com `charge`, `getChargeStatus` e hook de falhas (antes e depois de gravar a cobrança); verificar com testes unitários dos dois pontos de injeção e dos quatro estados de `getChargeStatus`
+- [x] 1.2 Implementar `scripts/gateway-sim.mjs` (D1) com `charge`, `getChargeStatus` e hook de falhas (antes e depois de gravar a cobrança); verificar com testes unitários dos dois pontos de injeção e dos quatro estados de `getChargeStatus`
 - [ ] 1.3 Fazer a recusa normal do gateway gravar `declineReason = GATEWAY_DECLINED`; verificar com teste de integração
 
 ## 2. Worker
