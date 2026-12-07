@@ -28,7 +28,7 @@ Regras de trabalho para qualquer agente (Codex, Claude Code, Gemini CLI, Cursor)
 ## Endereços e portas
 
 - Web: http://localhost:3000 (`WEB_PORT`)
-- API: http://localhost:3000/api — saúde em http://localhost:3000/api/health
+- API de parceiros (`$API`): http://localhost:3000 — rotas em `/api/partner/...`; saúde em http://localhost:3000/api/health
 - PostgreSQL: localhost:5432 (`DB_PORT`), usuário/senha/banco `catraca`
 - E2E (somente nos gates): http://localhost:3100 (`E2E_PORT`)
 - Contas de seed (senha `catraca123`): `organizador.a@catraca.local`, `organizador.b@catraca.local`, `participante@catraca.local`
