@@ -2,7 +2,7 @@
 
 Plataforma local para venda de ingressos de pequenos eventos. Visitantes encontram eventos, participantes compram ingressos, organizadores gerenciam vendas e entrada, e parceiros vendem pela API. Os dois canais compartilham a mesma lotação e o mesmo ciclo de vida dos ingressos. O requisito completo está em [`docs/PRD_Catraca.md`](docs/PRD_Catraca.md).
 
-Estado atual: **F01 (ambiente e acesso)**, **F02 (eventos e vitrine)** e **F03 (ingressos, vagas e pagamento)** — ambiente local, seed, cadastro/login/logout, papéis e gates; organizadores criam, editam e publicam eventos em `/gestao`, a vitrine pública (`/`, `/eventos/[id]`) lista os eventos publicados e participantes compram ingressos (pagamento simulado assíncrono) e os acompanham em `/meus-ingressos`. As demais features estão em `docs/tracking.md`.
+Estado: as sete features (F01 a F07) estão implementadas; o estado de cada uma e o relatório de avaliação mais recente ficam em [`docs/tracking.md`](docs/tracking.md). Ambiente local com seed, cadastro/login e papéis (F01); eventos e vitrine (F02); compra, vagas e pagamento simulado assíncrono (F03); cancelamento (F04); API de parceiros (F05); check-in (F06); painel de vendas e operação por evento (F07).
 
 ## Pré-requisitos
 
@@ -19,6 +19,9 @@ Nada mais precisa ser instalado: o banco roda em container e não é necessário
 npm run up      # sobe banco, migrações, seed, worker do gateway, build e web (idempotente)
 npm run down    # derruba web, worker e containers e confere que as portas ficaram livres
 npm run gates   # lint, typecheck, vitest (unit + integração) e Playwright (E2E)
+
+npm run official-flow    # roteiro oficial de validação (PRD seção 10), passos 1 a 17 automatizados + passo 18
+npm run check-artifacts  # confere README, PRD, contratos, relatórios, tracking, AGENTS.md e PRs
 ```
 
 O primeiro `npm run gates` baixa o Chromium do Playwright (~150 MB, requer internet); nas execuções seguintes a etapa é instantânea. Para instalar antes: `npx playwright install chromium`.
@@ -53,7 +56,7 @@ O cadastro público (`/cadastro`) pede nome, e-mail e senha (mínimo 8 caractere
 
 ## Mapa do PRD e dos artefatos
 
-- PRD: [`docs/PRD_Catraca.md`](docs/PRD_Catraca.md) — critérios de aceite (seção 4) e roteiro de validação (seção 10).
+- PRD: [`docs/PRD_Catraca.md`](docs/PRD_Catraca.md) — critérios de aceite (seção 4), integração entre features (seção 7), processo de avaliação (seção 9) e roteiro de validação (seção 10).
 - Regras para agentes e mapa completo de artefatos: [`AGENTS.md`](AGENTS.md).
 - Specs e planos por feature: `openspec/changes/` (arquivadas em `openspec/changes/archive/`; specs vigentes em `openspec/specs/`).
 - Contratos: `docs/contracts/` · Relatórios de avaliação: `docs/reports/` · Handoffs: `docs/handoff/` · Estado: [`docs/tracking.md`](docs/tracking.md).
@@ -70,6 +73,19 @@ Next.js (App Router, TypeScript) full-stack + Prisma 7 + PostgreSQL 16 em contai
 
 Detalhes e alternativas descartadas: `openspec/changes/archive/2026-12-06-f01-ambiente-e-acesso/design.md`.
 
+## PRs
+
+Todos os PRs foram mergeados na `main` pelo GitHub (`danilosong/catraca-project`):
+
+| Feature | PR |
+|---|---|
+| F01 | [#1](https://github.com/danilosong/catraca-project/pull/1) |
+| F02 | [#2](https://github.com/danilosong/catraca-project/pull/2) |
+| F03 | [#3](https://github.com/danilosong/catraca-project/pull/3) |
+| F04 | [#5](https://github.com/danilosong/catraca-project/pull/5) |
+| F05 | [#4](https://github.com/danilosong/catraca-project/pull/4) |
+| F06 | [#6](https://github.com/danilosong/catraca-project/pull/6) |
+
 ## PRs paralelos (F04 e F05)
 
 F04 (cancelamento) e F05 (API de parceiros) foram desenvolvidas em paralelo, em worktrees e branches próprias, a partir do mesmo commit base pós-F03 (`5e8ee75`):
@@ -80,6 +96,15 @@ F04 (cancelamento) e F05 (API de parceiros) foram desenvolvidas em paralelo, em 
 | F05 | [#4](https://github.com/danilosong/catraca-project/pull/4) | `970589a` 2026-12-06 18:50:35 | `b3cc821` 2026-12-06 19:04:39 |
 
 O primeiro commit de cada PR é anterior ao último commit do outro. A F05 entrou primeiro; o PR da F04 integrou a `main` e ativou `tests/e2e/cx17.spec.ts` (CX-17: cancelamento refletido na API de parceiros), que passa com as duas features juntas.
+
+## Painel do evento
+
+Na gestão do evento (`/gestao/eventos/<id>`), a seção "Painel" mostra ao organizador proprietário seis indicadores, somando vitrine e API: **Confirmados** (inclusive os que fizeram check-in), **Pendentes**, **Check-ins** (confirmados com entrada registrada), **Vagas disponíveis** (lotação menos pendentes e confirmados; zero em evento cancelado), **Receita** (soma, em reais, dos preços registrados na compra dos ingressos atualmente confirmados; pendente ocupa vaga mas não soma) e **Estornados**. Os números vêm de uma única consulta agregada (`getEventDashboard`, `src/server/dashboard/service.ts`), com a mesma regra de vagas de `getAvailability`; outro organizador recebe 404 e nenhum número. Atualize a página para ver mudanças.
+
+## Roteiro oficial e conferência de artefatos
+
+- `npm run official-flow` executa os 18 passos do roteiro da seção 10 do PRD contra o ambiente padrão: os passos 1 a 17 (HTTP, Playwright e os atrasos reais do gateway, inclusive as esperas de 45 s, as duas baterias de 30 compras e os gates) e o passo 18 por `check-artifacts`. Use num clone limpo, sem nada rodando nas portas padrão; leva alguns minutos e fica fora de `npm run gates`. `-- --skip-gates` pula só os gates do passo 17. O passo 18 roda `check-artifacts --strict` (F01 a F07 concluídas); `-- --relaxed` o roda sem `--strict`, para antes da avaliação da F07 (tracking "em avaliação"), imprime AVISO e termina com "ROTEIRO: OK (18/18, modo relaxado: tracking da F07 não exigido)", que não vale como aceite final. O roteiro manual do PRD continua sendo o aceite oficial.
+- `npm run check-artifacts` valida: README (pré-requisitos, comandos, endereços, credenciais, chave, mapa, PRs e justificativas), IDs de AC e CX do PRD e a atribuição de cada CX a um contrato, o mapeamento de cada critério nos contratos, formato e veredito dos relatórios e sua integridade (o histórico do git de cada relatório tem só o commit de criação), `AGENTS.md`, tracking e os PRs paralelos mergeados com commits sobrepostos. Enquanto a F07 não foi avaliada, aceita a F07 como `em avaliação` no tracking; depois da avaliação, `npm run check-artifacts -- --strict` exige F01 a F07 `concluída`, cada uma com o relatório mais recente existente. Precisa do histórico git completo (não use clone raso).
 
 ## API de parceiros
 

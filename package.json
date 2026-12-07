@@ -10,6 +10,8 @@
     "up": "node scripts/up.mjs",
     "down": "node scripts/down.mjs",
     "gates": "node scripts/gates.mjs",
+    "official-flow": "node scripts/official-flow.mjs",
+    "check-artifacts": "node scripts/check-artifacts.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

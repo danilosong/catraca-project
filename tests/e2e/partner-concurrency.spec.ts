@@ -1,9 +1,10 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { expect, test } from '@playwright/test'
-import { CARTAO, PARTNER_KEY, apiIngresso, apiVagas, criarEvento, organizador, unico } from './partner-helpers'
+import { CARTAO, PARTNER_KEY, apiIngresso, apiVagas, criarEvento, lerPainel, organizador, unico } from './partner-helpers'
 
 // AC-05.3: duas rodadas de 30 compras simultâneas em evento novo de lotação 5 → 5×202 e 25×409 sold_out;
-// em até 10 s os 5 aceitos estão confirmados e as vagas são zero. Usa scripts/partner-load.mjs.
+// em até 10 s os 5 aceitos estão confirmados e as vagas são zero, na API e no painel do evento (AC-07.4).
+// Usa scripts/partner-load.mjs.
 type Carga = { byStatus: Record<string, number>; accepted: string[]; ok: boolean; code: number | null }
 function rodar(base: string, eventId: string, extra: string[] = []): Promise<Carga> {
   return new Promise((resolve, reject) => {
@@ -45,6 +46,14 @@ test('AC-05.3: duas rodadas de 30 compras simultâneas pela API', async ({ brows
       .toBe(true)
     expect(Date.now() - inicio).toBeLessThanOrEqual(10_500)
     expect(await apiVagas(request, id)).toBe(0)
+    // AC-07.4: o painel da gestão mostra 5 confirmados e 0 vagas em até 10 s depois da rodada (prazo contado de `inicio`).
+    await expect
+      .poll(async () => {
+        const p = await lerPainel(org.page, id)
+        return { confirmados: p.confirmados, pendentes: p.pendentes, vagas: p.vagas }
+      }, { timeout: Math.max(1_000, 10_000 - (Date.now() - inicio)), intervals: [500] })
+      .toEqual({ confirmados: '5', pendentes: '0', vagas: '0' })
+    expect(Date.now() - inicio).toBeLessThanOrEqual(11_000)
   }
   await org.context.close()
 })
