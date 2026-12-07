@@ -26,7 +26,9 @@ async function main() {
       }
       const jobs = await processDueJobs(pool)
       for (const j of jobs) {
-        if (j.failed) console.error(`[worker] ingresso ${j.ticketId}: falha (${j.error})${j.gaveUp ? '; job abandonado' : '; nova tentativa em breve'}`)
+        if (j.failed) console.error(`[worker] ingresso ${j.ticketId}: falha ${j.uncertain ? 'incerta' : 'definitiva'} (${j.error})${j.gaveUp ? `; tentativas esgotadas, job em ${j.jobState}` : '; nova tentativa em breve'}`)
+        else if (j.retryLater) console.warn(`[worker] ingresso ${j.ticketId}: reconciliação sem resposta conclusiva; ingresso segue pendente, nova consulta em breve`)
+        else if (j.phase === 'exhausted' || j.phase === 'reconcile') console.log(`[worker] ingresso ${j.ticketId}: ${j.phase === 'exhausted' ? 'tentativas esgotadas' : 'reconciliado'}${j.applied ? ` (${j.declineReason ?? 'aprovado'})` : ' (ignorado: não estava pendente)'}`)
         else console.log(`[worker] ingresso ${j.ticketId}: ${j.outcome}${j.applied ? '' : ' (ignorado: não estava pendente)'}`)
       }
     } catch (e) {
