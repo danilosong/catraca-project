@@ -2,7 +2,9 @@
 // Para no primeiro erro (código ≠ 0). Não derruba ambiente que já estava ativo (npm run up).
 import { spawn, spawnSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
-import { E2E_PORT, ROOT, WEB_PORT, WORKER_SCRIPT, childEnv, portOpen, readPid, pidAlive, run, sleep } from './lib.mjs'
+import { E2E_PORT, ROOT, assertNodeVersion, WEB_PORT, WORKER_SCRIPT, childEnv, portOpen, readPid, pidAlive, run, sleep } from './lib.mjs'
+
+assertNodeVersion()
 
 const GATES_DIST = '.next-gates'
 const results = []

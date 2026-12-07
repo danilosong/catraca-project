@@ -124,3 +124,18 @@ export async function healthBody(port = WEB_PORT) {
 export async function workerHealthy(port = WEB_PORT) {
   return (await healthBody(port))?.worker === 'ok'
 }
+
+/** Faixa de Node aceita pelas dependências (Vitest 5: ^22.12 || ^24 || >=26). Igual ao "engines" do package.json. */
+export const NODE_RANGE = '^22.12.0 || ^24.0.0 || >=26.0.0'
+
+export function nodeVersionOk(version = process.versions.node) {
+  const [maj, min] = version.split('.').map(Number)
+  return (maj === 22 && min >= 12) || maj === 24 || maj >= 26
+}
+
+/** Encerra com mensagem clara se o Node não for suportado (ex.: Node 20, em que o Vitest dos gates não roda). */
+export function assertNodeVersion() {
+  if (nodeVersionOk()) return
+  console.error(`Node.js ${process.versions.node} não é suportado. Use Node.js LTS 22.12+, 24 ou 26 (${NODE_RANGE}).`)
+  process.exit(1)
+}
