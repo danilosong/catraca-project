@@ -86,37 +86,62 @@ enum PaymentOutcome {
   DECLINE
 }
 
+enum DeclineReason {
+  GATEWAY_DECLINED
+  RETRIES_EXHAUSTED
+}
+
+enum PaymentJobState {
+  QUEUED
+  EXHAUSTED_DEFINITIVE
+  RECONCILING
+  DONE
+}
+
 model Ticket {
-  id          String       @id @default(cuid())
-  code        String       @unique @db.Char(8)
-  eventId     String
-  event       Event        @relation(fields: [eventId], references: [id])
-  channel     SalesChannel
-  userId      String?
-  user        User?        @relation(fields: [userId], references: [id])
-  buyerEmail  String
-  priceCents  Int
-  status      TicketStatus @default(PENDING)
-  checkedInAt DateTime?    @db.Timestamptz(3)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  paymentJob  PaymentJob?
+  id            String         @id @default(cuid())
+  code          String         @unique @db.Char(8)
+  eventId       String
+  event         Event          @relation(fields: [eventId], references: [id])
+  channel       SalesChannel
+  userId        String?
+  user          User?          @relation(fields: [userId], references: [id])
+  buyerEmail    String
+  priceCents    Int
+  status        TicketStatus   @default(PENDING)
+  checkedInAt   DateTime?      @db.Timestamptz(3)
+  // Motivo interno da recusa; nunca exposto na UI, na API nem no painel.
+  declineReason DeclineReason?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  paymentJob    PaymentJob?
 
   @@index([eventId, status])
   @@index([userId])
 }
 
 model PaymentJob {
-  id          String         @id @default(cuid())
-  ticketId    String         @unique
-  ticket      Ticket         @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  cardLast4   String         @db.Char(4)
-  outcome     PaymentOutcome
-  dueAt       DateTime       @db.Timestamptz(3)
-  processedAt DateTime?      @db.Timestamptz(3)
-  attempts    Int            @default(0)
+  id                String          @id @default(cuid())
+  ticketId          String          @unique
+  ticket            Ticket          @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  cardLast4         String          @db.Char(4)
+  outcome           PaymentOutcome
+  dueAt             DateTime        @db.Timestamptz(3)
+  processedAt       DateTime?       @db.Timestamptz(3)
+  attempts          Int             @default(0)
+  state             PaymentJobState @default(QUEUED)
+  uncertainFailures Int             @default(0)
+  lastError         String?
 
   @@index([processedAt, dueAt])
+  @@index([state, dueAt])
+}
+
+// "Lado do gateway" do simulador: cobrança registrada por charge(), consultada na reconciliação.
+model GatewayCharge {
+  jobId     String   @id
+  result    String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 }
 
 model WorkerHeartbeat {
