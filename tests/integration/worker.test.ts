@@ -127,7 +127,7 @@ describe('worker do gateway', () => {
       await poolA.query(`DROP FUNCTION IF EXISTS f03_poison()`)
     })
 
-    it('falha repetida do job mais antigo não impede o próximo; o envenenado é adiado e depois abandonado', async () => {
+    it('falha repetida do job mais antigo não impede o próximo; o envenenado é adiado e, na quinta falha (incerta), vai para reconciliação com o ingresso pendente', async () => {
       const ev = await mkEvent()
       const ruim = await buy(ev.id, '0001')
       const bom = await buy(ev.id, '0001')
@@ -144,13 +144,15 @@ describe('worker do gateway', () => {
       expect(job.dueAt.getTime()).toBeGreaterThan(Date.now()) // backoff: não é pego de novo de imediato
       expect(await processDueJobs(poolA)).toHaveLength(0)
 
-      // Última tentativa tolerada: o job é abandonado (processedAt) e a fila segue.
+      // Quinta falha (incerta: o gateway já havia respondido): o job deixa de ser tentado como cobrança e vai para
+      // reconciliação; o ingresso segue pendente (a vaga não é liberada por falha incerta) e o job não é abandonado.
       await prisma.paymentJob.update({ where: { ticketId: ruim.ticketId }, data: { attempts: MAX_ATTEMPTS - 1, dueAt: new Date(Date.now() - 1) } })
-      const last = await processDueJobs(poolA)
-      expect(last).toHaveLength(1)
-      expect(last[0]).toMatchObject({ failed: true, gaveUp: true })
-      expect((await prisma.paymentJob.findUniqueOrThrow({ where: { ticketId: ruim.ticketId } })).processedAt).not.toBeNull()
-      expect(await processDueJobs(poolA)).toHaveLength(0)
+      const last = await processNextJob(poolA)
+      expect(last).toMatchObject({ failed: true, gaveUp: true, uncertain: true, jobState: 'RECONCILING' })
+      expect(await status(ruim.ticketId)).toBe('PENDING')
+      const rec = await prisma.paymentJob.findUniqueOrThrow({ where: { ticketId: ruim.ticketId } })
+      expect(rec).toMatchObject({ state: 'RECONCILING', processedAt: null })
+      expect(rec.lastError).toContain('envenenado')
     })
   })
 })
