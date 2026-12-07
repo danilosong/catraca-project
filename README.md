@@ -31,8 +31,9 @@ Os gates não derrubam um ambiente que já estava ativo por `npm run up`; o E2E 
 
 | O quê | Valor |
 |---|---|
-| Web | http://localhost:3000 |
-| API | http://localhost:3000/api (saúde: http://localhost:3000/api/health → `{"status":"ok","db":"ok","worker":"ok",...}`; `worker` é `down` se o heartbeat do gateway tem mais de 5 s) |
+| Web (`$WEB`) | http://localhost:3000 |
+| API de parceiros (`$API`) | http://localhost:3000 — as rotas ficam em `$API/api/partner/...` (ex.: `curl -H "X-Api-Key: catraca-partner-test-key" http://localhost:3000/api/partner/events`) |
+| Saúde | http://localhost:3000/api/health (`{"status":"ok","db":"ok","worker":"ok",...}`; `worker` é `down` se o heartbeat do gateway tem mais de 5 s) |
 | PostgreSQL | `localhost:5432` (usuário, senha e banco `catraca`) |
 | E2E (somente gates) | http://localhost:3100 (`E2E_PORT`) |
 
@@ -58,8 +59,20 @@ O cadastro público (`/cadastro`) pede nome, e-mail e senha (mínimo 8 caractere
 
 - PRD: [`docs/PRD_Catraca.md`](docs/PRD_Catraca.md) — critérios de aceite (seção 4), integração entre features (seção 7), processo de avaliação (seção 9) e roteiro de validação (seção 10).
 - Regras para agentes e mapa completo de artefatos: [`AGENTS.md`](AGENTS.md).
-- Specs e planos por feature: `openspec/changes/` (arquivadas em `openspec/changes/archive/`; specs vigentes em `openspec/specs/`).
-- Contratos: `docs/contracts/` · Relatórios de avaliação: `docs/reports/` · Handoffs: `docs/handoff/` · Estado: [`docs/tracking.md`](docs/tracking.md).
+- Brief original do desafio (fonte do PRD): [`docs/Desafio_Catraca_Full_Cycle.md`](docs/Desafio_Catraca_Full_Cycle.md).
+- Estado do projeto: [`docs/tracking.md`](docs/tracking.md) · Handoffs entre features: `docs/handoff/` · Specs vigentes consolidadas: `openspec/specs/`.
+
+Artefatos de cada feature (spec = `proposal.md` + `specs/` + `design.md`; plano = `tasks.md`; todas as changes estão arquivadas em `openspec/changes/archive/`):
+
+| Feature | Spec e plano | Contrato | Relatório mais recente |
+|---|---|---|---|
+| F01 Ambiente e acesso | [`2026-12-06-f01-ambiente-e-acesso/`](openspec/changes/archive/2026-12-06-f01-ambiente-e-acesso/) | [`F01.md`](docs/contracts/F01.md) | [`F01-20261206-1548`](docs/reports/F01-20261206-1548-claude-code.md) |
+| F02 Eventos e vitrine | [`2026-12-06-f02-eventos-e-vitrine/`](openspec/changes/archive/2026-12-06-f02-eventos-e-vitrine/) | [`F02.md`](docs/contracts/F02.md) | [`F02-20261206-1624`](docs/reports/F02-20261206-1624-claude-code.md) |
+| F03 Ingressos, vagas e pagamento | [`2026-12-06-f03-ingressos-vagas-e-pagamento/`](openspec/changes/archive/2026-12-06-f03-ingressos-vagas-e-pagamento/) | [`F03.md`](docs/contracts/F03.md) | [`F03-20261206-1837`](docs/reports/F03-20261206-1837-claude-code.md) |
+| F04 Cancelamento | [`2026-12-06-f04-cancelamento/`](openspec/changes/archive/2026-12-06-f04-cancelamento/) | [`F04.md`](docs/contracts/F04.md) | [`F04-20261206-1908`](docs/reports/F04-20261206-1908-claude-code.md) |
+| F05 API de parceiros | [`2026-12-06-f05-api-de-parceiros/`](openspec/changes/archive/2026-12-06-f05-api-de-parceiros/) | [`F05.md`](docs/contracts/F05.md) | [`F05-20261206-1904`](docs/reports/F05-20261206-1904-claude-code.md) |
+| F06 Check-in | [`2026-12-06-f06-check-in/`](openspec/changes/archive/2026-12-06-f06-check-in/) | [`F06.md`](docs/contracts/F06.md) | [`F06-20261206-1953`](docs/reports/F06-20261206-1953-claude-code.md) |
+| F07 Painel | [`2026-12-06-f07-painel/`](openspec/changes/archive/2026-12-06-f07-painel/) | [`F07.md`](docs/contracts/F07.md) | [`F07-20261206-2104`](docs/reports/F07-20261206-2104-claude-code.md) |
 
 ## Stack e decisões
 
@@ -85,6 +98,7 @@ Todos os PRs foram mergeados na `main` pelo GitHub (`danilosong/catraca-project`
 | F04 | [#5](https://github.com/danilosong/catraca-project/pull/5) |
 | F05 | [#4](https://github.com/danilosong/catraca-project/pull/4) |
 | F06 | [#6](https://github.com/danilosong/catraca-project/pull/6) |
+| F07 | [#7](https://github.com/danilosong/catraca-project/pull/7) e [#8](https://github.com/danilosong/catraca-project/pull/8) (fechamento) |
 
 ## PRs paralelos (F04 e F05)
 
@@ -145,3 +159,9 @@ A compra retorna sem esperar o gateway: o ingresso nasce `PENDING` (ocupando vag
 ## Isolamento do avaliador
 
 A avaliação de cada feature é feita por um agente diferente do implementador, em sessão separada ou como subagente novo **com contexto vazio**. O avaliador recebe apenas o contrato da feature (`docs/contracts/`), o ambiente (os comandos acima) e o commit a avaliar; não vê o histórico da implementação. O resultado vai para um relatório novo e imutável em `docs/reports/`.
+
+## Regras de entrega
+
+- Um projeto por repositório: este repositório contém só a Catraca, com tudo na branch `main`.
+- Os PRs da wave paralela (F04 [#5](https://github.com/danilosong/catraca-project/pull/5) e F05 [#4](https://github.com/danilosong/catraca-project/pull/4)) continuam visíveis no GitHub com a lista de commits; as branches podem ser apagadas depois do merge sem perder a prova.
+- Relatórios de avaliação são imutáveis: cada um aparece em um único commit (`git log --format="%h %ad" --date=iso -- docs/reports/<arquivo>.md`).
