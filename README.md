@@ -13,7 +13,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-F01%E2%80%93F07%20conclu%C3%ADdas-16a34a?style=flat-square" alt="Status: F01 a F07 concluídas">
-  <img src="https://img.shields.io/badge/testes-249%20vitest%20%2B%2047%20E2E-16a34a?style=flat-square" alt="Testes: 249 vitest e 47 E2E">
+  <img src="https://img.shields.io/badge/testes-250%20vitest%20%2B%2047%20E2E-16a34a?style=flat-square" alt="Testes: 250 vitest e 47 E2E">
   <img src="https://img.shields.io/badge/roteiro%20oficial-18%2F18-16a34a?style=flat-square" alt="Roteiro oficial 18 de 18">
   <br>
   <img src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16">
@@ -82,7 +82,7 @@ Verificações de artefatos (--strict)  █████████████�
 - Linux ou macOS (no Windows, use WSL)
 - Docker com `docker compose`
 - Git
-- Node.js LTS 22.12+, 24 ou 26 (`^22.12.0 || ^24.0.0 || >=26.0.0`; validado no 26). O Node 20 não é suportado: o Vitest dos gates exige 22.12+, e `up`/`gates` param com mensagem clara em versão não suportada.
+- Node.js LTS 22.12+, 24 ou 26, ou mais recente (`^22.12.0 || ^24.0.0 || >=26.0.0`; validado no 26). O Node 20 não é suportado: o Vitest dos gates exige 22.12+, e `up`/`gates` param com mensagem clara em versão não suportada.
 
 Nada mais precisa ser instalado: o banco roda em container e não é necessário criar `.env`.
 
