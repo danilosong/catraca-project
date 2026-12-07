@@ -103,7 +103,8 @@ Backfill:
 
 1. Aplicar a migração (`prisma migrate deploy`, já executado por `npm run up`) com o backfill do D6.
 2. Implantar o worker novo. Jobs `QUEUED` seguem o fluxo atual.
-3. Rollback: o worker antigo ignora `state` e continua funcionando. As colunas novas são aditivas.
+3. Rollback: as colunas novas são aditivas, mas o worker antigo ignora `state` e escolhe jobs só por `processedAt IS NULL`. Jobs em `EXHAUSTED_DEFINITIVE` ou `RECONCILING` (sempre com `processedAt` nulo) seriam retomados como cobrança comum e, ao falhar de novo, abandonados com o ingresso pendente. Antes de voltar ao worker antigo, marque os jobs não-`QUEUED` como processados (`UPDATE "PaymentJob" SET "processedAt" = now() WHERE state <> 'QUEUED' AND "processedAt" IS NULL`), aceitando que os ingressos desses jobs ficam pendentes como na regra antiga; sem esse passo o rollback não é seguro.
+4. Avançar de novo depois de um rollback: refaça o backfill do D6 (`state = DONE` para os jobs com `processedAt` preenchido; os abandonados com ingresso `PENDING` voltam a `RECONCILING`), pois o worker antigo conclui jobs sem atualizar `state`.
 
 ## Open Questions
 
