@@ -127,7 +127,7 @@ describe('worker do gateway', () => {
       await poolA.query(`DROP FUNCTION IF EXISTS f03_poison()`)
     })
 
-    it('falha repetida do job mais antigo não impede o próximo; o envenenado é adiado e depois abandonado', async () => {
+    it('falha repetida do job mais antigo não impede o próximo; o envenenado é adiado e, na quinta falha (incerta), vai para reconciliação com o ingresso pendente', async () => {
       const ev = await mkEvent()
       const ruim = await buy(ev.id, '0001')
       const bom = await buy(ev.id, '0001')
