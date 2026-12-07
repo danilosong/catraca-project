@@ -11,6 +11,8 @@ export type ProcessedJob = {
   declineReason?: 'GATEWAY_DECLINED' | 'RETRIES_EXHAUSTED'
   /** Reconciliação sem resposta conclusiva: o job foi reagendado e o ingresso segue pendente. */
   retryLater?: boolean
+  /** O ingresso já não estava pendente (ou o evento foi cancelado): o job foi concluído sem cobrar. */
+  skippedCharge?: boolean
   failed?: boolean
   /** Falha incerta (o gateway pode ter cobrado); só na fase `charge`. */
   uncertain?: boolean
@@ -27,3 +29,4 @@ export const SCHEMA_NAME_PATTERN: RegExp
 export function workerPoolConfig(databaseUrl: string): { connectionString: string; max: number; options?: string }
 export const MAX_ATTEMPTS: number
 export const RECONCILE_BACKOFF_MAX_S: number
+export function closeGatewayPool(pool: Pool): Promise<void>

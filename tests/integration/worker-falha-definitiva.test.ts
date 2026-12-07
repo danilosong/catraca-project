@@ -7,7 +7,7 @@ import { assertSafeTestDatabaseUrl } from '../../src/server/default-db-url'
 import { runSeed } from '../../prisma/seed-lib'
 import { GatewayTimeoutError } from '../../scripts/gateway-sim.mjs'
 import type { GatewayFaults } from '../../scripts/gateway-sim.mjs'
-import { MAX_ATTEMPTS, processDueJobs, processNextJob } from '../../scripts/worker-core.mjs'
+import { MAX_ATTEMPTS, closeGatewayPool, processDueJobs, processNextJob } from '../../scripts/worker-core.mjs'
 
 // Change falha-definitiva-pagamento: esgotamento de tentativas, reconciliação, cancelamento concorrente e idempotência.
 const DAY = 24 * 3600 * 1000
@@ -88,6 +88,8 @@ beforeEach(async () => {
 afterAll(async () => {
   await prisma.ticket.deleteMany()
   await prisma.event.deleteMany()
+  await closeGatewayPool(poolA)
+  await closeGatewayPool(poolB)
   await poolA.end()
   await poolB.end()
   await poolLock.end()
@@ -341,5 +343,77 @@ describe('cancelamento concorrente (2.5), ordens forçadas pelo lock do evento',
     expect(b.cancelResult).toMatchObject({ ok: true, refunded: 1, cancelled: 0 })
     expect((await ticket(b.t.ticketId)).status).toBe('REFUNDED')
     expect(await avail(b.ev.id)).toBe(0)
+  })
+})
+
+describe('pool, cobrança e falha persistente (revisão)', () => {
+  it('três processNextJob concorrentes num pool de máximo 3 terminam (o gateway não disputa o pool do worker)', async () => {
+    const ev = await mkEvent(5)
+    const ids = [await buy(ev.id), await buy(ev.id), await buy(ev.id)]
+    const url = new URL(assertSafeTestDatabaseUrl())
+    const schema = url.searchParams.get('schema')!
+    url.searchParams.delete('schema')
+    const small = new pg.Pool({ connectionString: url.toString(), max: 3, connectionTimeoutMillis: 10_000, options: `-c search_path=${schema}` })
+    try {
+      const done = await Promise.race([
+        Promise.all([processNextJob(small), processNextJob(small), processNextJob(small)]),
+        sleep(15_000).then(() => 'timeout' as const),
+      ])
+      expect(done).not.toBe('timeout')
+      expect((done as Array<{ id: string } | null>).every((j) => j && !('failed' in j && j.failed))).toBe(true)
+      for (const t of ids) expect((await ticket(t.ticketId)).status).toBe('CONFIRMED')
+    } finally {
+      await closeGatewayPool(small)
+      await small.end()
+    }
+  })
+
+  it('depois do cancelamento, o job vencido não cobra: DONE sem GatewayCharge', async () => {
+    const ev = await mkEvent(2)
+    const t = await buy(ev.id)
+    await cancelEvent({ id: ORG.id } as never, ev.id)
+    expect((await ticket(t.ticketId)).status).toBe('CANCELLED')
+    const r = await processNextJob(poolA)
+    expect(r).toMatchObject({ applied: false, skippedCharge: true })
+    expect(await job(t.ticketId)).toMatchObject({ state: 'DONE', attempts: 1 })
+    expect(await prisma.$queryRawUnsafe(`SELECT 1 FROM "GatewayCharge"`)).toHaveLength(0)
+  })
+
+  describe.each([
+    ['EXHAUSTED_DEFINITIVE', definitive, 'DECLINED'],
+    ['RECONCILING', timeoutAfterSend, 'CONFIRMED'],
+  ] as const)('falha persistente em %s', (state, faults, finalStatus) => {
+    it('reagenda com backoff limitado, não trava a fila e resolve quando a falha some', async () => {
+      const ev = await mkEvent(3)
+      const bad = await buy(ev.id)
+      await failFive(bad.ticketId, faults)
+      expect((await job(bad.ticketId)).state).toBe(state)
+      const good = await buy(ev.id)
+      await poolA.query(`CREATE OR REPLACE FUNCTION fdp_poison2() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'envenenado'; END $$`)
+      await poolA.query(`CREATE TRIGGER fdp_poison2 BEFORE UPDATE ON "Ticket" FOR EACH ROW WHEN (OLD.id = '${bad.ticketId}') EXECUTE FUNCTION fdp_poison2()`)
+      try {
+        for (let round = 0; round < 3; round++) {
+          if (round === 1) await prisma.paymentJob.update({ where: { ticketId: bad.ticketId }, data: { attempts: 500 } }) // backoff limitado a 30 s
+          const done = await processDueJobs(poolA, 10)
+          if (round === 0) {
+            expect(done.map((j) => [j.ticketId, !!j.failed])).toEqual(expect.arrayContaining([[bad.ticketId, true], [good.ticketId, false]]))
+            expect((await ticket(good.ticketId)).status).toBe('CONFIRMED') // a fila seguiu andando
+          }
+          const j = await job(bad.ticketId)
+          expect(j.state).toBe(state)
+          expect((await ticket(bad.ticketId)).status).toBe('PENDING')
+          expect(j.lastError).toContain('envenenado')
+          expect(j.dueAt.getTime()).toBeGreaterThan(Date.now())
+          expect(j.dueAt.getTime()).toBeLessThanOrEqual(Date.now() + 31_000)
+          await prisma.paymentJob.update({ where: { ticketId: bad.ticketId }, data: { dueAt: new Date(0) } })
+        }
+      } finally {
+        await poolA.query(`DROP TRIGGER IF EXISTS fdp_poison2 ON "Ticket"`)
+        await poolA.query(`DROP FUNCTION IF EXISTS fdp_poison2()`)
+      }
+      await processNextJob(poolA)
+      expect((await ticket(bad.ticketId)).status).toBe(finalStatus)
+      expect((await job(bad.ticketId)).state).toBe('DONE')
+    })
   })
 })

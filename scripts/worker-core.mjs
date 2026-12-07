@@ -1,6 +1,7 @@
 // Núcleo do worker do gateway (D3): processa PaymentJob vencidos com FOR UPDATE SKIP LOCKED.
 // Sem dependências do app: recebe um pg.Pool e é importado por scripts/worker.mjs e pelos testes.
 
+import pg from 'pg'
 import { DefinitiveGatewayError, charge, getChargeStatus } from './gateway-sim.mjs'
 
 export const HEARTBEAT_NAME = 'gateway'
@@ -13,7 +14,28 @@ export function workerPoolConfig(databaseUrl) {
   const schema = url.searchParams.get('schema')
   url.searchParams.delete('schema')
   if (schema && !SCHEMA_NAME_PATTERN.test(schema)) throw new Error(`Nome de schema inválido: ${schema} (use minúsculas, dígitos e _)`)
-  return { connectionString: url.toString(), max: 3, ...(schema ? { options: `-c search_path=${schema}` } : {}) }
+  return { connectionString: url.toString(), max: 3, connectionTimeoutMillis: 10_000, ...(schema ? { options: `-c search_path=${schema}` } : {}) }
+}
+
+/**
+ * Pool dedicado ao "lado do gateway" (charge e consulta): nunca disputa conexões com as transações do worker, que
+ * seguram um client do pool principal enquanto falam com o gateway (senão N workers concorrentes travariam um pool de N).
+ */
+const gatewayPools = new WeakMap()
+function gatewayPool(pool) {
+  let gp = gatewayPools.get(pool)
+  if (!gp) {
+    gp = new pg.Pool({ ...pool.options, max: 2, idleTimeoutMillis: 2000, allowExitOnIdle: true })
+    gp.on('error', () => {})
+    gatewayPools.set(pool, gp)
+  }
+  return gp
+}
+/** Encerra o pool do gateway associado a `pool` (chamar antes de `pool.end()`). */
+export async function closeGatewayPool(pool) {
+  const gp = gatewayPools.get(pool)
+  gatewayPools.delete(pool)
+  if (gp) await gp.end().catch(() => {})
 }
 
 /** Falhas toleradas por job antes de esgotar as tentativas (esgotamento ou reconciliação). */
@@ -21,7 +43,6 @@ export const MAX_ATTEMPTS = 5
 /** Teto do backoff da reconciliação (segundos). Não há limite de tentativas de reconciliação. */
 export const RECONCILE_BACKOFF_MAX_S = 30
 
-const NEW_STATUS = { APPROVE: 'CONFIRMED', DECLINE: 'DECLINED' }
 const RECONCILED = {
   approved: { status: 'CONFIRMED', reason: null },
   declined: { status: 'DECLINED', reason: 'GATEWAY_DECLINED' },
@@ -92,7 +113,7 @@ export async function processNextJob(pool, options = {}) {
         await client.query('COMMIT')
         return { ...base, applied: false, phase: 'reconcile' }
       }
-      const found = await getChargeStatus(pool, job.id, faults)
+      const found = await getChargeStatus(gatewayPool(pool), job.id, faults)
       const resolved = RECONCILED[found]
       if (!resolved) {
         // unknown: segue pendente (vaga ocupada) e tenta de novo com backoff; sem limite de tentativas.
@@ -110,9 +131,20 @@ export async function processNextJob(pool, options = {}) {
       return { ...base, applied, phase: 'reconcile', declineReason: applied ? resolved.reason ?? undefined : undefined }
     }
 
-    // QUEUED: cobra no gateway (conexão própria do "lado do gateway") e depois aplica o resultado.
-    const result = await charge(pool, job, faults)
+    // QUEUED: sob o lock do evento, só cobra se a transição ainda puder ser aplicada (ingresso PENDING e evento não
+    // cancelado); senão o job vai a DONE sem cobrar. A cobrança vai pelo pool do gateway (conexão própria, como o
+    // "lado do gateway": sobrevive ao ROLLBACK desta transação) e a transição é aplicada na mesma transação.
     await lockEvent(client, job.ticketId)
+    const { rows: chk } = await client.query(
+      `SELECT t.status AS "ticketStatus", e.status AS "eventStatus" FROM "Ticket" t JOIN "Event" e ON e.id = t."eventId" WHERE t.id = $1`,
+      [job.ticketId],
+    )
+    if (chk[0]?.ticketStatus !== 'PENDING' || chk[0].eventStatus === 'CANCELLED') {
+      await client.query(`UPDATE "PaymentJob" SET state = 'DONE', "processedAt" = now(), attempts = attempts + 1 WHERE id = $1`, [job.id])
+      await client.query('COMMIT')
+      return { ...base, applied: false, phase: 'charge', skippedCharge: true }
+    }
+    const result = await charge(gatewayPool(pool), job, faults)
     const status = result === 'approved' ? 'CONFIRMED' : 'DECLINED'
     const applied = await applyToTicket(client, job.ticketId, status, status === 'DECLINED' ? 'GATEWAY_DECLINED' : null)
     await client.query(`UPDATE "PaymentJob" SET state = 'DONE', "processedAt" = now(), attempts = attempts + 1 WHERE id = $1`, [job.id])
