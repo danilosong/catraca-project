@@ -3,9 +3,12 @@ import { spawn } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  assertNodeVersion,
   DB_PORT, LOG_FILE, PID_FILE, ROOT, RUN_DIR, WEB_PORT, WORKER_LOG_FILE, WORKER_PID_FILE, WORKER_SCRIPT,
   childEnv, healthBody, healthOk, workerHealthy, isProjectProcess, pidAlive, pidsListeningOn, portOpen, readPid, run, runOrDie, sleep,
 } from './lib.mjs'
+
+assertNodeVersion()
 
 function printInfo() {
   console.log(`

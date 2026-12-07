@@ -4,7 +4,7 @@ Requisitos da capability `pagamento-simulado` (change `openspec/changes/archive/
 
 ## Pré-requisitos
 
-- Os mesmos da F01 a F06 (`docs/contracts/F06.md`): Docker com `docker compose`, Git, Node.js LTS ≥ 20.9, clone limpo do commit avaliado, portas **3000**, **3100** e **5432** livres (ou `WEB_PORT`, `E2E_PORT` e `DB_PORT`), internet para `npm ci`, imagem `postgres:16-alpine` e Chromium do Playwright.
+- Os mesmos da F01 a F06 (`docs/contracts/F06.md`): Docker com `docker compose`, Git, Node.js LTS 22.12+, 24 ou 26 (ou mais recente), clone limpo do commit avaliado, portas **3000**, **3100** e **5432** livres (ou `WEB_PORT`, `E2E_PORT` e `DB_PORT`), internet para `npm ci`, imagem `postgres:16-alpine` e Chromium do Playwright.
 - Contas de seed (senha `catraca123`): `organizador.a@catraca.local`, `participante@catraca.local`. Chave de parceiro de teste: `catraca-partner-test-key`.
 - Para a verificação manual (V09): `npm run up` concluído (inclui o worker do gateway); ao final, `npm run down`. Cartões: `...0001` aprova em 2–5 s, `...0002` recusa em 2–5 s.
 - As falhas só existem por injeção nos testes de integração (hook `faults` de `scripts/gateway-sim.mjs`); o ambiente real não as produz. Os testes de corrida seguram o lock do evento e esperam as sessões bloqueadas em `pg_stat_activity`: são determinísticos, sem `sleep` de ordenação.
