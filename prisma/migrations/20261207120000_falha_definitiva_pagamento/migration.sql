@@ -34,3 +34,7 @@ WHERE t."id" = j."ticketId" AND j."processedAt" IS NOT NULL AND j."attempts" >= 
 
 -- Demais jobs já processados viram DONE.
 UPDATE "PaymentJob" SET "state" = 'DONE' WHERE "processedAt" IS NOT NULL AND "state" = 'QUEUED';
+
+-- Jobs ainda na fila com falhas antigas: não se sabe se foram definitivas; na dúvida, incertas
+-- (assim a quinta falha leva à reconciliação, nunca à recusa direta).
+UPDATE "PaymentJob" SET "uncertainFailures" = "attempts" WHERE "state" = 'QUEUED' AND "processedAt" IS NULL AND "attempts" > 0;

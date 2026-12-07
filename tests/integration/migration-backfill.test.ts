@@ -46,7 +46,8 @@ describe('migração falha_definitiva_pagamento', () => {
     await mk('abandon', 'PENDING', 5, true) // regra antiga: 5 falhas, ingresso ainda PENDING
     await mk('done', 'CONFIRMED', 1, true) // processado normalmente
     await mk('ab-canc', 'CANCELLED', 5, true) // abandonado, mas o ingresso já saiu de PENDING
-    await mk('queued', 'PENDING', 2, false) // ainda na fila
+    await mk('queued', 'PENDING', 3, false) // na fila, com 3 falhas da regra antiga
+    await mk('fresh', 'PENDING', 0, false) // na fila, sem falhas
 
     await client.query(sql(NEW))
 
@@ -56,7 +57,8 @@ describe('migração falha_definitiva_pagamento', () => {
     expect(by['j-abandon'].uncertainFailures).toBeGreaterThan(0)
     expect(by['j-done'].state).toBe('DONE')
     expect(by['j-ab-canc'].state).toBe('DONE')
-    expect(by['j-queued']).toMatchObject({ state: 'QUEUED', processedAt: null })
+    expect(by['j-queued']).toMatchObject({ state: 'QUEUED', processedAt: null, uncertainFailures: 3 }) // na dúvida, incertas
+    expect(by['j-fresh']).toMatchObject({ state: 'QUEUED', uncertainFailures: 0 })
     // Colunas novas existem e começam nulas.
     const t = await client.query(`SELECT "declineReason" FROM "Ticket" WHERE id = 't-abandon'`)
     expect(t.rows[0].declineReason).toBeNull()
