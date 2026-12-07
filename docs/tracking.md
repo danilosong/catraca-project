@@ -11,3 +11,9 @@ Status por feature e caminho do relatório de avaliação independente mais rece
 | F05 | API de parceiros | 4 (paralela com F04) | `openspec/changes/archive/2026-12-06-f05-api-de-parceiros` | concluída | `docs/reports/F05-20261206-1904-claude-code.md` |
 | F06 | Check-in | 5 | `openspec/changes/archive/2026-12-06-f06-check-in` | concluída | `docs/reports/F06-20261206-1953-claude-code.md` |
 | F07 | Painel | 6 | `openspec/changes/archive/2026-12-06-f07-painel` | concluída | `docs/reports/F07-20261206-2104-claude-code.md` |
+
+## Changes complementares (fora das features do PRD)
+
+| Change | Status | Relatório mais recente |
+|---|---|---|
+| `falha-definitiva-pagamento` (esgotamento de tentativas do worker do gateway) | concluída | `docs/reports/PAG-20261206-2335-claude-code.md` |
