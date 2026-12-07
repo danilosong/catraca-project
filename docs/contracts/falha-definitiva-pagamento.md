@@ -1,6 +1,6 @@
 # Contrato falha-definitiva-pagamento — Esgotamento de tentativas do worker
 
-Requisitos da capability `pagamento-simulado` (change `openspec/changes/falha-definitiva-pagamento`, specs em `specs/pagamento-simulado/spec.md`) e critérios do PRD que não mudam: R08, R11, AC-03.3, AC-04.2 e AC-04.3 (PRD seção 4). Handoff: `docs/handoff/F03.md` (seção "Esgotamento de tentativas"). Este contrato não tem ID de feature (F01 a F07): não entra no `tracking.md` nem no mapa de `check-artifacts`.
+Requisitos da capability `pagamento-simulado` (change `openspec/changes/archive/2026-12-06-falha-definitiva-pagamento`, specs em `specs/pagamento-simulado/spec.md`) e critérios do PRD que não mudam: R08, R11, AC-03.3, AC-04.2 e AC-04.3 (PRD seção 4). Handoff: `docs/handoff/F03.md` (seção "Esgotamento de tentativas"). Este contrato não tem ID de feature (F01 a F07): não entra no `tracking.md` nem no mapa de `check-artifacts`.
 
 ## Pré-requisitos
 
