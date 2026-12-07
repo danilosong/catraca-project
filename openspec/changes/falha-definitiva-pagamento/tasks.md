@@ -14,6 +14,6 @@
 
 ## 3. Contrato e documentação
 
-- [ ] 3.1 Verificar que UI, API de parceiros (`status: "declined"`, sem motivo) e painel não mudam para um ingresso recusado por `RETRIES_EXHAUSTED`
+- [x] 3.1 Verificar que UI, API de parceiros (`status: "declined"`, sem motivo) e painel não mudam para um ingresso recusado por `RETRIES_EXHAUSTED`
 - [ ] 3.2 Atualizar `docs/handoff/F03.md` e a seção do gateway assíncrono no README; escrever `docs/contracts/falha-definitiva-pagamento.md` mapeando cada requisito a uma verificação
 - [ ] 3.3 Rodar `npm run gates` com código 0 e `npm run check-artifacts -- --strict`
