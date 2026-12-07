@@ -125,17 +125,31 @@ export async function workerHealthy(port = WEB_PORT) {
   return (await healthBody(port))?.worker === 'ok'
 }
 
-/** Faixa de Node aceita pelas dependências (Vitest 5: ^22.12 || ^24 || >=26). Igual ao "engines" do package.json. */
-export const NODE_RANGE = '^22.12.0 || ^24.0.0 || >=26.0.0'
+/**
+ * Versões de Node aceitas (Vitest 5 exige ^22.12 || ^24 || >=26). Fonte única: NODE_RANGE e nodeVersionOk
+ * derivam desta tabela, e o teste confere que o "engines" do package.json e do lockfile é igual a NODE_RANGE.
+ * `orLater`: aceita também as majors seguintes (versões mais novas que a última LTS).
+ */
+export const NODE_SUPPORTED = [
+  { major: 22, minor: 12 },
+  { major: 24, minor: 0 },
+  { major: 26, minor: 0, orLater: true },
+]
+
+export const NODE_RANGE = NODE_SUPPORTED.map(({ major, minor, orLater }) =>
+  orLater ? `>=${major}.${minor}.0` : `^${major}.${minor}.0`,
+).join(' || ')
 
 export function nodeVersionOk(version = process.versions.node) {
   const [maj, min] = version.split('.').map(Number)
-  return (maj === 22 && min >= 12) || maj === 24 || maj >= 26
+  return NODE_SUPPORTED.some(({ major, minor, orLater }) =>
+    orLater ? maj > major || (maj === major && min >= minor) : maj === major && min >= minor,
+  )
 }
 
 /** Encerra com mensagem clara se o Node não for suportado (ex.: Node 20, em que o Vitest dos gates não roda). */
 export function assertNodeVersion() {
   if (nodeVersionOk()) return
-  console.error(`Node.js ${process.versions.node} não é suportado. Use Node.js LTS 22.12+, 24 ou 26 (${NODE_RANGE}).`)
+  console.error(`Node.js ${process.versions.node} não é suportado. Use Node.js LTS 22.12+, 24 ou 26 ou mais recente (${NODE_RANGE}).`)
   process.exit(1)
 }
