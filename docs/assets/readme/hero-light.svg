@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="t d">
+  <title id="t">Catraca</title>
+  <desc id="d">Catraca: venda de ingressos para pequenos eventos</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/>
+      <stop offset="1" stop-color="#e0e7ff"/>
+    </linearGradient>
+    <linearGradient id="ac" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#0891b2"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" rx="20" fill="url(#bg)"/>
+  <rect x="0.5" y="0.5" width="1199" height="299" rx="20" fill="none" stroke="#c7d2fe"/>
+  <!-- icone: ingresso com entalhes e barras de catraca -->
+  <g transform="translate(150 70)">
+    <path d="M0 18 a18 18 0 0 1 18 -18 H142 a18 18 0 0 1 18 18 V48 a22 22 0 0 0 0 44 V122 a18 18 0 0 1 -18 18 H18 a18 18 0 0 1 -18 -18 V92 a22 22 0 0 0 0 -44 Z" fill="url(#ac)"/>
+    <line x1="108" y1="14" x2="108" y2="126" stroke="#ffffff" stroke-opacity="0.65" stroke-width="3" stroke-dasharray="7 8" stroke-linecap="round"/>
+    <g stroke="#ffffff" stroke-width="7" stroke-linecap="round">
+      <line x1="30" y1="40" x2="82" y2="40"/>
+      <line x1="30" y1="70" x2="82" y2="70"/>
+      <line x1="30" y1="100" x2="82" y2="100"/>
+    </g>
+    <path d="M124 70 l9 9 l15 -18" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="360" y="150" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="84" font-weight="800" letter-spacing="-2" fill="#0f172a">Catraca</text>
+  <text x="364" y="198" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="400" fill="#475569">Venda de ingressos para pequenos eventos</text>
+  <rect x="364" y="224" width="96" height="6" rx="3" fill="url(#ac)"/>
+</svg>
