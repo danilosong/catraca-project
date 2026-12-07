@@ -146,7 +146,7 @@ test('CX-05: confirmado vira estornado e pendente (0003) vira cancelado em até 
   await comprarEIr(p.page, id, CARTAO('0001'))
   await expect(async () => {
     await p.page.reload()
-    await expect(p.page.getByTestId('ticket-status')).toHaveText('confirmado')
+    await expect(p.page.getByTestId('ticket-status')).toHaveText('confirmado', { timeout: 500 })
   }).toPass({ timeout: 8_000 })
   await comprarEIr(p.page, id, CARTAO('0003'))
   const compraLenta = Date.now()

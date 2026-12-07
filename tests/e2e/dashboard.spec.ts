@@ -56,7 +56,7 @@ test('AC-07.2, CX-12, CX-19 e CX-14: uma compra da vitrine e duas da API (R$ 100
   await comprarNaVitrine(p.page, id, CARTAO('0001'))
   await expect(async () => {
     await p.page.reload()
-    await expect(p.page.getByTestId('ticket-status')).toHaveText('confirmado')
+    await expect(p.page.getByTestId('ticket-status')).toHaveText('confirmado', { timeout: 500 })
   }).toPass({ timeout: 10_000 })
   const c1 = (await p.page.getByTestId('ticket-code').textContent())!
 
@@ -95,7 +95,7 @@ test('AC-07.3 e CX-13: cancelamento com confirmado e pendente (0003) zera o pain
   await comprarNaVitrine(p.page, id, CARTAO('0001'))
   await expect(async () => {
     await p.page.reload()
-    await expect(p.page.getByTestId('ticket-status')).toHaveText('confirmado')
+    await expect(p.page.getByTestId('ticket-status')).toHaveText('confirmado', { timeout: 500 })
   }).toPass({ timeout: 10_000 })
   await comprarNaVitrine(p.page, id, CARTAO('0003'))
   const compraLenta = Date.now()

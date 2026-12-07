@@ -51,7 +51,7 @@ async function comprarVitrine(browser: Browser, eventId: string) {
   await expect(page).toHaveURL(/\/meus-ingressos$/)
   await expect(async () => {
     await page.reload()
-    await expect(page.getByTestId('ticket-status')).toHaveText('confirmado')
+    await expect(page.getByTestId('ticket-status')).toHaveText('confirmado', { timeout: 500 })
   }).toPass({ timeout: 10_000 })
   const code = await page.getByTestId('ticket-code').textContent()
   await context.close()
