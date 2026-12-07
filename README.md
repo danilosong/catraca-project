@@ -13,7 +13,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-F01%E2%80%93F07%20conclu%C3%ADdas-16a34a?style=flat-square" alt="Status: F01 a F07 concluídas">
-  <img src="https://img.shields.io/badge/testes-246%20vitest%20%2B%2047%20E2E-16a34a?style=flat-square" alt="Testes: 246 vitest e 47 E2E">
+  <img src="https://img.shields.io/badge/testes-249%20vitest%20%2B%2047%20E2E-16a34a?style=flat-square" alt="Testes: 249 vitest e 47 E2E">
   <img src="https://img.shields.io/badge/roteiro%20oficial-18%2F18-16a34a?style=flat-square" alt="Roteiro oficial 18 de 18">
   <br>
   <img src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16">
@@ -82,7 +82,7 @@ Verificações de artefatos (--strict)  █████████████�
 - Linux ou macOS (no Windows, use WSL)
 - Docker com `docker compose`
 - Git
-- Node.js LTS ≥ 20.9
+- Node.js LTS 22.12+, 24 ou 26 (`^22.12.0 || ^24.0.0 || >=26.0.0`; validado no 26). O Node 20 não é suportado: o Vitest dos gates exige 22.12+, e `up`/`gates` param com mensagem clara em versão não suportada.
 
 Nada mais precisa ser instalado: o banco roda em container e não é necessário criar `.env`.
 
@@ -254,7 +254,7 @@ A compra retorna sem esperar o gateway: o ingresso nasce `PENDING` (ocupando vag
 
 **Fila em tabela + worker** (`scripts/worker.mjs`, `npm run worker`; iniciado por `npm run up`, encerrado por `npm run down`, com PID em `.run/worker.pid`): a cada 100 ms pega um job vencido com `SELECT ... FOR UPDATE SKIP LOCKED` numa transação, trava o evento, aplica a transição **condicional** (`UPDATE "Ticket" SET status = ... WHERE id = $1 AND status = 'PENDING'`) e marca o job como processado. Consequências: (1) uma resposta tardia para um ingresso que já não está pendente (cancelado, estornado) vira no-op, sem mexer em status, vagas nem receita; (2) como os jobs ficam no banco, sobrevivem a reinício do processo e cada ingresso recebe no máximo uma transição, mesmo com mais de um worker (`SKIP LOCKED`); (3) o worker reporta um heartbeat por segundo em `WorkerHeartbeat`, exibido em `/api/health` (`worker: "ok"|"down"`), e `npm run up` só termina quando ele está saudável. `npm run gates` sobe um worker próprio para os E2E.
 
-**Falha técnica do worker (esgotamento de tentativas):** cada falha é classificada como definitiva (certeza de que não houve cobrança) ou incerta (o gateway pode ter aprovado; na dúvida, incerta). Na quinta falha: se todas foram definitivas, o ingresso pendente passa a recusado e a vaga é liberada na mesma transação, sob o lock do evento, com o motivo interno `RETRIES_EXHAUSTED` (a recusa normal do gateway registra `GATEWAY_DECLINED`); se alguma foi incerta, o job entra em **reconciliação**: o worker consulta a cobrança no gateway simulado (`scripts/gateway-sim.mjs`) e confirma (aprovada), recusa (recusada ou inexistente) ou, sem resposta conclusiva, mantém o ingresso pendente e tenta de novo com backoff, sem limite de tentativas. A mudança só vale se o ingresso ainda está pendente e o evento não foi cancelado (o cancelamento prevalece, R11), e reprocessar não libera outra vaga. O motivo interno não aparece na UI, na API nem no painel (status externo `declined`). Detalhes em `docs/handoff/F03.md`; contrato em `docs/contracts/falha-definitiva-pagamento.md`.
+**Falha técnica do worker (esgotamento de tentativas):** cada falha é classificada como definitiva (certeza de que não houve cobrança) ou incerta (o gateway pode ter aprovado; na dúvida, incerta). Na quinta falha, o job muda de estado: se todas foram definitivas, vai para esgotamento (`EXHAUSTED_DEFINITIVE`) e, no processamento seguinte do job, o ingresso pendente passa a recusado com o motivo interno `RETRIES_EXHAUSTED` e a vaga é liberada na mesma transação que conclui o job, sob o lock do evento (a recusa normal do gateway registra `GATEWAY_DECLINED`); se alguma foi incerta, o job entra em **reconciliação**: o worker consulta a cobrança no gateway simulado (`scripts/gateway-sim.mjs`) e confirma (aprovada), recusa (recusada ou inexistente) ou, sem resposta conclusiva, mantém o ingresso pendente e tenta de novo com backoff, sem limite de tentativas. A mudança só vale se o ingresso ainda está pendente e o evento não foi cancelado (o cancelamento prevalece, R11), e reprocessar não libera outra vaga. O motivo interno não aparece na UI, na API nem no painel (status externo `declined`). Detalhes em `docs/handoff/F03.md`; contrato em `docs/contracts/falha-definitiva-pagamento.md`.
 
 **Escala de tempo:** `GATEWAY_DELAY_SCALE` multiplica os prazos sorteados (padrão 1; os testes de integração usam 0 para jobs já vencidos). Um E2E usa os atrasos padrão e exige o final 0001 confirmado em até 5 s.
 
